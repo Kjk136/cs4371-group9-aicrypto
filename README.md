@@ -6,15 +6,16 @@ with general mathematical reasoning. The hypothesis is that accuracy will genera
 decrease as required reasoning steps increase; **it has not been confirmed**.
 
 [GSM8K](https://github.com/openai/grade-school-math) is the mathematical baseline.
-A separate, verified cryptography dataset will address the security research
-question. No research datasets have been downloaded or generated, and no real
-experiments have been conducted. Synthetic records under `tests/` are tests only.
+A development pilot contains selected GSM8K questions and original toy
+cryptography questions. Their answers and step counts still require human review
+before use in a study. No real experiments have been conducted. Synthetic records
+under `tests/` are software tests only.
 
 ## Implementation status and team responsibilities
 
 | Role | Development location | Implemented | Remaining work |
 | --- | --- | --- | --- |
-| 1. Dataset Development | `data/` | Directory documentation | Prepare GSM8K; develop cryptography questions and verified answers; define step counts and complexity classifications; validate dataset correctness. |
+| 1. Dataset Development | `data/` | Reproducible, balanced 180-question development pilot; provisional rubric; source and toy-answer checks | Human review of answers, counts and wording; decide on a study dataset and freeze its rubric and provenance. |
 | 2. LLM Integration and Experiment Execution | `experiment/` | Directory documentation | API communication, standardized prompts, execution, response recording, trial identities, and run metadata. |
 | 3. Answer Evaluation | `evaluation/` | Directory documentation | Answer extraction/normalization, verified-answer comparison, correctness, failure propagation, and evaluation tests. |
 | 4. Research and Statistical Analysis | `analysis/` | Standalone analysis CLI, validation, accuracy summaries, comparisons, graphs, methodology, and automated tests | Agree on controls/rubric; analyze real results; review limitations; interpret findings and conclusions. |
@@ -30,8 +31,8 @@ answers. All five members must document their actual AI usage and verification.
 Dataset → LLM Experiment Runner → Answer Evaluation → Statistical Analysis → Dashboard
 ```
 
-Only the dashboard shell and standalone analysis are implemented; pipeline
-integration remains pending.
+The development datasets, dashboard shell, and standalone analysis are implemented;
+the runner, evaluator, and pipeline integration remain pending.
 
 ```text
 app.py                         Streamlit dashboard shell
@@ -40,11 +41,16 @@ analysis/plots.py              Static PNG graphs
 analysis/README.md             Analysis behavior and output schema
 analysis/METHODOLOGY.md         Proposed study design and limitations
 analysis/FINDINGS.md            Findings pending real experiments
-data/                          Dataset Development
+data/prepare.py                Offline dataset builder and provisional step rubric
+data/source/                   Pinned GSM8K test split and license
+data/prepared/                 Development-only JSONL datasets and manifest
+data/README.md                 Provenance, limitations, review and integration
+ARCHAEOLOGY.md                 Research lineage and source verification guide
 experiment/                    LLM Integration and Experiment Execution
 evaluation/                    Answer Evaluation
 results/                       Future real experimental output; currently README only
 tests/test_analysis.py         Statistical analysis tests
+tests/test_dataset.py          Dataset preparation and toy-cipher tests
 tests/fixtures/                Explicitly synthetic evaluated records
 requirements.txt               Streamlit and Matplotlib
 AI_AUDIT.md                     Official team AI audit
@@ -55,18 +61,19 @@ AI_AUDIT_Template_Fall2026.docx  Instructor's original, unmodified reference tem
 
 ## Setup and dashboard launch
 
-Use Python 3.14. From the repository root, install into a virtual environment.
+Use Python 3.13 or 3.14. From the repository root, install into a virtual environment.
 No API key or `.env` file is needed for the dashboard or analysis.
 
 **Windows (PowerShell):**
 
 ```powershell
-py -3.14 -m venv .venv
+py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m streamlit run app.py --server.address 127.0.0.1
 ```
 
-Optional activation: `.\.venv\Scripts\Activate.ps1`. If PowerShell blocks
+Use `py -3.14 -m venv .venv` if Python 3.14 is installed instead. Optional
+activation: `.\.venv\Scripts\Activate.ps1`. If PowerShell blocks
 activation, the direct executable commands above still work without policy changes.
 
 **Linux (bash):**
@@ -97,6 +104,18 @@ On Linux or in an activated environment, replace the executable with `python`.
 Add `--run-id RUN_ID` if the input contains multiple runs. Output directories must
 be new or empty; existing reports are not overwritten. Use `--help` for CLI options.
 
+To verify the prepared development datasets, run:
+
+```powershell
+.\.venv\Scripts\python.exe -m data.prepare --check
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_dataset.py -v
+```
+
+See [data/README.md](data/README.md) before using these records. Their source
+answers and automatically assigned step counts are provisional, not independently
+human-verified. The pilot should not be used as a main study without review and
+an agreed design.
+
 An optional **synthetic software check**, separate from research output:
 
 ```powershell
@@ -113,8 +132,9 @@ See [analysis/README.md](analysis/README.md) for schema, diagnostics, and exit c
 
 ## Component interfaces
 
-Use UTF-8 JSON Lines: one object per line. Dataset and runner interfaces below
-remain proposed. The evaluated-result interface is now enforced by the analysis
+Use UTF-8 JSON Lines: one object per line. The runner interface remains proposed;
+prepared development records follow the dataset fields below with additional
+provenance and review fields. The evaluated-result interface is enforced by the analysis
 component. Coordinate any field or meaning changes across roles.
 
 | Boundary | Required fields / behavior |
@@ -124,8 +144,9 @@ component. Coordinate any field or meaning changes across roles.
 | Evaluation → Analysis | Join question metadata with runner output. Include `run_id`, `question_id`, `model_identifier`, `dataset`, `complexity_level`, `trial_number`, `execution_status`, `extracted_answer` (string or null), `expected_answer` (nonempty string), and `correctness` (Boolean or null). Carry `reasoning_step_count` when available (positive integer or null). |
 | Analysis → Dashboard | Read `summary.json`: versioned metadata, diagnostics, `overall`, grouped summary arrays, and signed percentage-point `comparisons`; or use the exported CSV/PNG files. Field details are in `analysis/README.md`. |
 
-`All` is a UI filter, not a dataset classification. Reference answers must not enter
-model prompts. A failed request has `execution_status: "error"` and
+`All` is a UI filter, not a dataset classification. Reference answers, source
+solutions, traces, counts, and difficulty labels must not enter model prompts.
+A failed request has `execution_status: "error"` and
 `correctness: null`; an incorrect evaluated response has `execution_status: "success"`
 and `correctness: false`. Successful but unevaluated responses use null correctness.
 Analysis never derives correctness from answer text.
@@ -153,10 +174,13 @@ The two additional scholarly relationships were checked against the papers on
 
 | Requirement | Reference | Verified evidence and relevance |
 | --- | --- | --- |
-| Foundational predecessor | Andy K. Zhang et al., [Cybench: A Framework for Evaluating Cybersecurity Capabilities and Risks of Language Models](https://arxiv.org/html/2408.08926v4), ICLR 2025; first arXiv version August 15, 2024. | [AICrypto v1](https://arxiv.org/html/2507.09580v1), §7 and References, cites Cybench as Zhang et al. (2025b) and describes it as earlier CTF-based capability evaluation. Cybench §2 describes tasks, subtasks, and metrics; it provides methodological background for studying security-task difficulty. |
+| Foundational predecessor | Sumith Kulal et al., [SPoC: Search-based Pseudocode to Code](https://proceedings.neurips.cc/paper_files/paper/2019/hash/7298332f04ac004a0ca44cc69ecf6f6b-Abstract.html), NeurIPS 2019. | [AICrypto v1](https://arxiv.org/html/2507.09580v1#S3.SS3), §3.3 and References, explicitly cites SPoC when describing its pass@k-style, three-attempt CTF metric. [SPoC](https://arxiv.org/html/1906.04908) §6 measures synthesis success within a trial budget. The procedures are related, not identical. |
 | Subsequent paper building upon AICrypto | Baicheng Chen et al., [CREBench: Evaluating Large Language Models in Cryptographic Binary Reverse Engineering](https://arxiv.org/html/2604.03750v1), arXiv:2604.03750v1, April 4, 2026. | CREBench §4.1 explicitly follows Wang et al. (2025a) for its ReAct-style agent framework; its References identifies that citation as AICrypto, arXiv:2507.09580. It applies the framework to cryptographic binary reverse engineering with graded difficulty and intermediate tasks. This is direct methodological reuse, not just a related-work citation. |
 
-Both relationships are verified; team review and final reference formatting remain.
+Codex checked both relationships against the linked papers; required human review
+and final reference formatting remain. [ARCHAEOLOGY.md](ARCHAEOLOGY.md) explains
+the lineage, scope, and AICrypto version differences. Cybench remains useful
+related work, but its citation does not itself establish direct design influence.
 The methodology also cites [Zhang et al. (2024), A Careful Examination of Large
 Language Model Performance on Grade School Arithmetic](https://arxiv.org/html/2405.00332v1)
 for GSM8K exposure/overfitting concerns. That paper is supporting context, not one
@@ -171,6 +195,11 @@ of the two required AICrypto citation relationships.
 - Statistical component: 27 automated tests passed on Windows with Python 3.14.3,
   Streamlit 1.67.0, and Matplotlib 3.11.2. Tests cover arithmetic, repetitions,
   failure/invalid input handling, exports, and CLI behavior. See `tests/README.md`.
+- Dataset development: six automated tests check source integrity and selection,
+  exact annotated arithmetic, generated file reproduction, and independently
+  calculated toy-cipher answers. Human review is still pending.
+- On 2026-11-28, all 33 analysis and dataset tests passed on Windows with Python
+  3.13.7 and the declared dependencies installed in `.venv`.
 - Real experiment correctness, Linux installation, and integrated operation remain
   unverified. Dependency versions are pinned directly; transitive packages are
   not locked. Final experimental reproducibility requires environment/run records.

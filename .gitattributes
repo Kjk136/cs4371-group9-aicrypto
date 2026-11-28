@@ -1,0 +1,4 @@
+# Preserve dataset bytes and SHA-256 hashes on Windows checkouts.
+data/source/gsm8k_test.jsonl text eol=lf
+data/prepared/*.jsonl text eol=lf
+data/prepared/manifest.json text eol=lf

@@ -6,7 +6,8 @@
 
 **Paper:** AICrypto: A Comprehensive Benchmark for Evaluating Cryptography Capabilities of Large Language Models
 
-**AI assistants used:** OpenAI Codex (Kyle; version not recorded). Shishir's assistant: not recorded.
+**AI assistants used:** OpenAI Codex (Kyle and Archaeologist's dataset work;
+model/version not recorded). Shishir's assistant: not recorded.
 
 ## How to use this log
 
@@ -42,9 +43,13 @@ Official roles: Reviewer, Archaeologist, Student Researcher, Reproducibility Che
 | 10 | 11/26/2026 | Archaeologist | Identified CREBench as a later paper that builds on AICrypto. | OK | Partially | AI checked CREBench v1, Section 4.1 and References (arXiv:2604.03750): it follows AICrypto's framework. | Kyle J. Kronk |
 | 11 | 11/26/2026 | Student Researcher | Added discussion of possible GSM8K exposure in model training. | OK | Partially | AI checked Zhang et al. (2024), arXiv:2405.00332, for this potential source of bias. | Kyle J. Kronk |
 | 12 | 11/26/2026 | Reviewer | Filled the instructor's Word audit and made a matching Markdown copy. | OK | Partially | Both copies matched and passed AI visual review; Kyle's final review is pending. | Kyle J. Kronk |
-| 13 | | | | | | | |
-| 14 | | | | | | | |
-| 15 | | | | | | | |
+| 13 | 11/28/2026 | Archaeologist | Earlier entry 9 called Cybench a foundational influence. The citation confirms relevant prior work but does not, by itself, prove direct design influence. | OC | Partially | Codex rechecked AICrypto v1 §7 and Cybench §2. Entry 9 is retained for history; its stronger influence claim is superseded. Human review pending. | Jeheon Kim |
+| 14 | 11/28/2026 | Archaeologist | Identified SPoC as a cited methodological predecessor for AICrypto's multi-attempt CTF success measure. | OK | Partially | Codex checked SPoC §6 and AICrypto v1 §3.3 and References, linked in ARCHAEOLOGY.md. The two procedures are related but differ; human review pending. | Jeheon Kim |
+| 15 | 11/28/2026 | Archaeologist | Confirmed that CREBench cites AICrypto in adopting its agent framework; described its scope and subtasks. | OK | Partially | Codex checked CREBench v1 §§3–4.1 and References and AICrypto v1 §2.2.4. Human review pending. | Jeheon Kim |
+| 16 | 11/28/2026 | Archaeologist | Explained why the midway presentation's 315 AICrypto tasks differ from v1's 303. | OK | Partially | Codex compared the v1 and v6 abstracts and presentation text. The counts are version-specific; human review pending. | Jeheon Kim |
+| 17 | 11/28/2026 | Archaeologist | Implemented a reproducible GSM8K development selection and exact checks of marked source calculations. | OK | Partially | Six dataset tests cover source hashing, invalid annotations, exact arithmetic, record balance, and reproduction; source answers and counts still need human verification. | Jeheon Kim |
+| 18 | 11/28/2026 | Archaeologist | Generated 90 toy CBC-like cipher questions, answers, traces, and provisional step counts. | OK | Partially | Automated checks independently recompute all answers bit by bit and invert each step; a three-block example is documented for hand checking. Human verification and design review pending. | Jeheon Kim |
+| 19 | 11/28/2026 | Archaeologist | Documented the provisional step rubric, study limitations, prompt separation, and reference lineage. |  | No | Codex compared the documentation with the code and source papers. The team has not yet checked or approved the rubric, records, or interpretation. | Jeheon Kim |
 
 ## End-of-semester summary (fill in before the final demo)
 

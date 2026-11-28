@@ -30,6 +30,13 @@ Count necessary inferential or computational operations under a written rubric,
 not tokens, sentences, or the model's reported reasoning. Two reviewers should
 classify questions independently and reconcile disagreements before evaluation.
 
+The current development pilot in `data/prepared/` uses *provisional* counts of
+marked arithmetic operations or prescribed XOR/lookup operations. These are not
+verified counts of necessary steps and have not undergone independent human
+review. See `data/README.md` for the operational rules and important limits.
+The team must reconcile those rules with this study design before drawing any
+conclusions about necessary reasoning steps.
+
 A proposed pilot rubric is Simple = 1–2 steps, Intermediate = 3–5, and Complex =
 6 or more. These are project planning choices, not thresholds taken from AICrypto.
 The dataset owner and researcher must approve and freeze the rubric after a pilot

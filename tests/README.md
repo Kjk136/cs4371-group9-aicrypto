@@ -1,4 +1,4 @@
-# Analysis tests — synthetic data only
+# Software tests
 
 Run from the repository root:
 
@@ -8,6 +8,9 @@ Run from the repository root:
 
 Use `python` in an activated environment or on Linux. Tests use the standard-library
 `unittest` runner. No API, external service, or real experiment is invoked.
+`test_analysis.py` uses synthetic records only. `test_dataset.py` checks the pinned
+GSM8K source and development selection plus original toy-cipher records; it does
+not evaluate any model or replace the required human review.
 
 `fixtures/synthetic_evaluated.jsonl` contains ten artificial evaluated records,
 identified by run ID `SYNTHETIC_TEST_ONLY`. They are arithmetic fixtures, not dataset
@@ -38,3 +41,5 @@ These are manually verifiable expectations; human review of the tests is pending
 
 **Recorded verification:** 27 tests passed on Windows with Python 3.14.3 on
 2026-11-26. Further component tests belong here as those components are developed.
+On 2026-11-28, all 33 analysis and dataset tests passed on Windows with Python
+3.13.7 and the declared dependencies.
