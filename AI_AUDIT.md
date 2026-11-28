@@ -6,8 +6,7 @@
 
 **Paper:** AICrypto: A Comprehensive Benchmark for Evaluating Cryptography Capabilities of Large Language Models
 
-**AI assistants used:** OpenAI Codex (Kyle and Archaeologist's dataset work;
-model/version not recorded). Shishir's assistant: not recorded.
+**AI assistants used:** OpenAI Codex (Kyle, model/version not recorded). Shishir's assistant: not recorded. Jeheon's assistant: Codex GPT 6.1 Terra
 
 ## How to use this log
 
