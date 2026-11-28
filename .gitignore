@@ -32,3 +32,4 @@ Thumbs.db
 
 # Local analysis previews (including synthetic software checks)
 .local-analysis/
+.local-data-rebuild/
