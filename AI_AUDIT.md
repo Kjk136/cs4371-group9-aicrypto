@@ -49,6 +49,8 @@ Official roles: Reviewer, Archaeologist, Student Researcher, Reproducibility Che
 | 17 | 11/28/2026 | Archaeologist | Implemented a reproducible GSM8K development selection and exact checks of marked source calculations. | OK | Partially | Six dataset tests cover source hashing, invalid annotations, exact arithmetic, record balance, and reproduction; source answers and counts still need human verification. | Jeheon Kim |
 | 18 | 11/28/2026 | Archaeologist | Generated 90 toy CBC-like cipher questions, answers, traces, and provisional step counts. | OK | Partially | Automated checks independently recompute all answers bit by bit and invert each step; a three-block example is documented for hand checking. Human verification and design review pending. | Jeheon Kim |
 | 19 | 11/28/2026 | Archaeologist | Documented the provisional step rubric, study limitations, prompt separation, and reference lineage. |  | No | Codex compared the documentation with the code and source papers. The team has not yet checked or approved the rubric, records, or interpretation. | Jeheon Kim |
+| 20 | 11/29/2026 | Reproducibility Checker | Added an analysis compatibility test using all 180 pilot IDs with synthetic, unscored trials. | OK | Partially | Codex ran all 34 tests and checked the synthetic CLI exports. All passed. Human review is pending. | Kyle J. Kronk |
+| 21 | 11/29/2026 | Student Researcher | Updated the methodology to reflect the pilot's balance, step counts, and limits on comparing datasets. | OK | Partially | Codex checked both prepared files and the generator. The team still needs to approve the study rubric. | Kyle J. Kronk |
 
 ## End-of-semester summary (fill in before the final demo)
 

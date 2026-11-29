@@ -12,9 +12,9 @@ finding or a claim that step count alone causes errors.
 
 ## Variables and study design
 
-Independent variables are verified reasoning step count, complexity category,
-dataset (GSM8K or Cryptography), and model/version. The dependent variable is
-correctness supplied by the evaluation component, summarized as accuracy.
+The analysis groups trials by the supplied reasoning step count, complexity
+category, dataset (GSM8K or Cryptography), and model/version. The dependent
+variable is correctness supplied by the evaluation component, summarized as accuracy.
 Request failures and unscored responses are separate operational measures.
 
 Use the same question set for every model within each dataset. Balance distinct
@@ -37,17 +37,17 @@ review. See `data/README.md` for the operational rules and important limits.
 The team must reconcile those rules with this study design before drawing any
 conclusions about necessary reasoning steps.
 
-A proposed pilot rubric is Simple = 1–2 steps, Intermediate = 3–5, and Complex =
-6 or more. These are project planning choices, not thresholds taken from AICrypto.
-The dataset owner and researcher must approve and freeze the rubric after a pilot
-on development questions. The analysis accepts supplied labels and does not assign
-or validate those thresholds. Exact step-count summaries allow inspection without
-depending solely on category boundaries.
+The pilot assigns Simple to 1–2 counted operations, Intermediate to 3–5, and
+Complex to 6 or more. Dataset preparation applies these project-specific cutoffs.
+The analysis uses the supplied labels and exact counts.
+The dataset owner and researcher still need to approve and freeze the rubric
+for the study.
 
 ## Sampling and controls
 
-For an undergraduate pilot, aim for at least 30 distinct questions in each of the
-six dataset/complexity cells (180 questions), two or more models, and three planned
+The `development-0.1` pilot contains 30 distinct questions in each of the six
+dataset/complexity cells (180 total). For the study, select a separate, reviewed
+set and aim for at least the same coverage, two or more models, and three planned
 trials per question/model if budget allows. Prefer 100 questions per cell when
 feasible; more distinct questions usually add more coverage than additional
 repetitions. These are planning targets, not a completed power analysis or a
@@ -106,6 +106,12 @@ complexity trend from a pooled average alone. Review exact-step groups for spars
 sample sizes. Missing step counts only remove observations from step-based summaries.
 Use one run/configuration at a time; the CLI refuses to silently pool multiple runs.
 
+In the pilot, the two datasets share exact counts of 2, 4, and 6 operations.
+Every Complex cipher question uses 6 operations, while Complex GSM8K questions
+span 6–10. Read the exact-step summaries alongside the category comparison.
+For the cipher, adding a block adds two operations and lengthens the message.
+All blocks use the same table and each question has only 16 possible answers.
+
 No significance tests, regression, or confidence intervals are currently
 implemented. Before adding inferential analysis, agree on a primary contrast and
 power plan. Any bootstrap should resample distinct question clusters, keeping
@@ -119,9 +125,10 @@ Public GSM8K questions or solutions may have appeared in training or tuning data
 The [GSM1k study by Zhang et al. (2024)](https://arxiv.org/html/2405.00332v1)
 investigates overfitting to GSM8K and finds that it varies across models. It does
 not establish contamination for the models in this project. Record provenance
-and model release information, keep test questions out of prompts, and describe
-GSM8K as a potentially exposed baseline. A held-out split does not prove that an
-LLM has never seen the material. No additional dataset is obtained here.
+and model release information, keep study questions out of prompt tuning and
+worked examples, and describe GSM8K as a potentially exposed baseline. A held-out
+split does not prove that an LLM has never seen the material. No additional
+dataset is obtained here.
 
 Cryptography requires domain knowledge and notation beyond arithmetic. Equal step
 counts do not guarantee equal difficulty. Topic imbalance, ambiguous reference

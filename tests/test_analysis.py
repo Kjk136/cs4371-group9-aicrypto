@@ -4,6 +4,7 @@ AI-assisted by OpenAI Codex. Expected values are arithmetic examples documented
 in tests/README.md; no model is queried and no answer evaluator is implemented.
 """
 
+from collections import Counter
 import csv
 import json
 from pathlib import Path
@@ -84,6 +85,32 @@ class AnalysisTests(unittest.TestCase):
         rows = self.report["by_reasoning_step_count"]
         self.assertEqual([r["reasoning_step_count"] for r in rows], [1, 3, 6])
         self.assertEqual([r["accuracy"] for r in rows], [0.75, 0.5, 0.5])
+
+    def test_prepared_pilot_metadata_in_unscored_trials(self):
+        prepared = ROOT / "data" / "prepared"
+        questions = load_jsonl(prepared / "gsm8k_development.jsonl")
+        questions.extend(load_jsonl(prepared / "crypto_development.jsonl"))
+        # Exercise the evaluation-to-analysis contract without inventing a score.
+        trials = [{
+            **question,
+            "expected_answer": question["verified_answer"],
+            "run_id": "SYNTHETIC_TEST_ONLY", "model_identifier": "synthetic-model",
+            "trial_number": 1, "execution_status": "success",
+            "extracted_answer": None, "correctness": None,
+        } for question in questions]
+
+        report = analyze_records(trials)
+        self.assertEqual(report["diagnostics"]["issues"], [])
+        self.assertEqual(report["overall"]["question_count"], len(questions))
+        self.assertEqual(report["overall"]["unevaluated_count"], len(questions))
+        self.assertIsNone(report["overall"]["accuracy"])
+        for field, table in (("complexity_level", "by_model_dataset_complexity"),
+                             ("reasoning_step_count", "by_model_dataset_step_count")):
+            with self.subTest(field=field):
+                expected = Counter((q["dataset"], q[field]) for q in questions)
+                observed = {(row["dataset"], row[field]): row["question_count"]
+                            for row in report[table]}
+                self.assertEqual(observed, expected)
 
     def test_missing_steps_do_not_remove_overall_observations(self):
         report = analyze_records([synthetic_record()])
