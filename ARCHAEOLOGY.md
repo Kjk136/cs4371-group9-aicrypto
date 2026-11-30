@@ -2,9 +2,10 @@
 
 This note identifies a directly cited methodological predecessor and a later paper
 that explicitly follows AICrypto. The links and descriptions below were checked
-against the papers by OpenAI Codex on 2026-11-28. **Human verification is still
-required** under the course rubric; the Archaeologist should follow the linked
-sections, verify the claims, and record their name and review in `AI_AUDIT.md`.
+against the papers by OpenAI Codex on 2026-11-28. On 2026-11-29 Jeheon reported
+verifying the AICrypto and CREBench citation passages and SPoC's Section 6 metric.
+Human review of other details remains pending; actual checks are recorded in
+`AI_AUDIT.md`.
 
 ## Earlier research: SPoC (2019)
 
@@ -80,6 +81,6 @@ attempts succeeds. CREBench later cites AICrypto when adopting an agent framewor
 for cryptographic binary reverse engineering. Our experiment instead examines
 answer accuracy across provisional step counts, so its metric and scope differ.”
 
-Before the demonstration, independently open each cited section, review the
-wording, and update the audit with the human reviewer. Present any limitations or
-contradictory results the team actually encounters.
+Before the demonstration, review the remaining details beyond the citation and
+metric checks recorded in the audit. Present any limitations or contradictory
+results the team actually encounters.

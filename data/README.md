@@ -71,6 +71,10 @@ sampling, and review procedures. Do not report pilot checks as research findings
 
 ## Integration and human review
 
+[REVIEW_NOTES.md](REVIEW_NOTES.md) and `review/` contain a review queue and a
+response-specific decision for three incomplete Qwen answers. The original pilot
+and model outputs remain unchanged; question and answer review is still pending.
+
 Records follow the Dataset → Runner contract in the root README and include
 additional provenance/review fields. The runner must send only the `question`
 and an agreed prompt to the model: **never send `verified_answer`, source

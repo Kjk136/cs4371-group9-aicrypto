@@ -1,0 +1,11 @@
+{
+  "gsm8k_source_sha256": "3730d312f6e3440559ace48831e51066acaca737f6eabec99bccb9e4b3c39d14",
+  "initial_queue_sha256": "1f8f95940c3cfd4e14c1195c06d9faa454fba46a863cef60ee183eb23607bf15",
+  "original_crypto_sha256": "2c582da1e5c921babb5b36f212cf08e0acd90bd02d04df0007e852ff463d2b6f",
+  "original_gsm8k_sha256": "b56e74405767b3b2bdd5689bc82e2a6cdce5866900deaef392cd21cf90351796",
+  "pilot_version": "development-0.1",
+  "queue_records": 180,
+  "qwen_response_sha256": "9afadce13d9e4b345d9f3addd14338613f0d994ebe526958c9d7984819c70add",
+  "response_dispositions_sha256": "7117715276871b2be4fe7b9f4dc72c45bb6a8dac758d24d59215cdc3a13d8f6d",
+  "status": "question_and_reference_human_review_pending"
+}
