@@ -46,16 +46,19 @@ for the study.
 ## Sampling and controls
 
 The `development-0.1` pilot contains 30 distinct questions in each of the six
-dataset/complexity cells (180 total). For the study, select a separate, reviewed
-set and aim for at least the same coverage, two or more models, and three planned
-trials per question/model if budget allows. Prefer 100 questions per cell when
-feasible; more distinct questions usually add more coverage than additional
-repetitions. These are planning targets, not a completed power analysis or a
-guarantee of significance. For independent binary observations, the approximate
-worst-case 95% margin is `1.96 * sqrt(0.25 / n)`: about 18 percentage points at
-30 questions and 10 points at 100. Repeated trials do not multiply independent n;
-this approximation is not a confidence interval for the pooled repeated-trial
-metric implemented here.
+dataset/complexity cells (180 total). For the study, use a separate, reviewed
+set and aim for at least the pilot's coverage. The team has selected one local
+model, `qwen3.5:9b`, for the current project scope. This single-model design can
+describe how Qwen3.5:9b performs across the reviewed questions; it cannot compare
+providers or establish that one model is better than another. If time and compute
+allow, use three planned trials per question for this model. Prefer 100 questions
+per cell when feasible; more distinct questions usually add more coverage than
+additional repetitions. These are planning targets, not a completed power
+analysis or a guarantee of significance. For independent binary observations,
+the approximate worst-case 95% margin is `1.96 * sqrt(0.25 / n)`: about 18
+percentage points at 30 questions and 10 points at 100. Repeated trials do not
+multiply independent n; this approximation is not a confidence interval for the
+pooled repeated-trial metric implemented here.
 
 Freeze question selection, exclusion rules, scoring rubric, prompts, model
 versions, sampling settings, trial count, and retry policy before the main study.
@@ -120,6 +123,24 @@ question identities. Related question templates may require larger clusters.
 Avoid choosing tests or exclusions after seeing favorable results.
 
 ## Bias, limitations, and security relevance
+
+### Why use a local model, and what this study can say
+
+The team chose a local model partly to explore an accessible alternative that
+can run on a user's own hardware without per-request API billing or dependence
+on a hosted provider. The team is also interested in the possibility that
+hosted AI services' access rules or moderation may constrain some cryptography
+requests. Treat that possibility as motivation for the project, not as a result
+of this experiment. If the presentation states that commercial services are
+becoming more restricted, support that claim with separate, current evidence.
+
+This study runs only `qwen3.5:9b`; it does not test hosted providers, compare
+moderation policies, measure access restrictions, or establish whether local
+models are an adequate replacement for other services. Its results can describe
+this model's answer accuracy on the reviewed question set as reasoning-step
+counts vary. They cannot support claims about all local models, commercial model
+performance, or provider restrictions. Keep this distinction clear in the
+presentation and conclusions.
 
 Public GSM8K questions or solutions may have appeared in training or tuning data.
 The [GSM1k study by Zhang et al. (2024)](https://arxiv.org/html/2405.00332v1)

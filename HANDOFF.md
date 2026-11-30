@@ -17,6 +17,19 @@ full benchmark. The current pipeline is:
 Reviewed questions → Role 2 runner → Role 3 evaluator → Role 4 analysis → Role 5 dashboard
 ```
 
+## Presentation framing for the local-model choice
+
+The team has selected only the local `qwen3.5:9b` model. A useful motivation is
+that local models can run on a user's own hardware without per-request API
+billing or reliance on a hosted provider, which may matter if access to hosted
+AI changes. The team is also interested in discussing moderation/access limits
+for cryptography requests. Present those as motivation or context, not as
+findings from this experiment. The project tests one local model's accuracy on
+the reviewed question set as reasoning-step counts vary; it does not compare
+providers, test moderation policies, or show that commercial AI is becoming more
+restricted. Any specific claim about changing commercial restrictions needs
+separate, current evidence.
+
 The present working assumption for developing the pipeline is that the prepared
 questions may be used as inputs. The checked-in records still say
 `pending_human_review`; do not change those markers or describe human review as

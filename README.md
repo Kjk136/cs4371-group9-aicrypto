@@ -12,6 +12,10 @@ before use in a study. Local model smoke tests have exercised the runner, but no
 approved research experiment has been completed. Synthetic records under `tests/`
 are software tests only.
 
+The team selected one local model, `qwen3.5:9b`. Local execution provides an
+accessible-use motivation for the project; this single-model study does not
+compare hosted providers or measure moderation/access restrictions.
+
 ## Implementation status and team responsibilities
 
 | Role | Development location | Implemented | Remaining work |
