@@ -12,6 +12,7 @@ QUESTION_COUNT = 180
 
 
 def read_jsonl(path):
+    """Load records with question IDs and report malformed input lines."""
     records = []
     with Path(path).open(encoding="utf-8-sig") as source:
         for line_number, line in enumerate(source, 1):
@@ -45,6 +46,7 @@ def final_answer(text):
 
 
 def export_models(runs_dir, prepared, output, force=False):
+    """Join one complete run per model to references and export raw answers."""
     references = {}
     for path in prepared:
         for record in read_jsonl(path):
@@ -64,6 +66,7 @@ def export_models(runs_dir, prepared, output, force=False):
     selected = {}
     input_paths = list(prepared)
     for path in sorted(runs_dir.glob("*/responses.jsonl")):
+        # Compare only complete runs with exactly the same questions as the pilot.
         input_paths.append(path)
         records = read_jsonl(path)
         if len(records) != QUESTION_COUNT:
@@ -106,6 +109,7 @@ def export_models(runs_dir, prepared, output, force=False):
         }
         for model, column in columns.items():
             response = selected[model][1][key]
+            # Failed requests and responses without a final marker stay blank.
             row[column] = (
                 "" if response.get("execution_status") == "error"
                 else final_answer(response.get("model_response"))
@@ -128,6 +132,7 @@ def export_models(runs_dir, prepared, output, force=False):
 
 
 def main(argv=None):
+    """Parse exporter paths and refuse to overwrite unless explicitly asked."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runs-dir", type=Path, default=ROOT / "results/runs")
     parser.add_argument("--prepared", "--references", nargs="+", type=Path, default=[

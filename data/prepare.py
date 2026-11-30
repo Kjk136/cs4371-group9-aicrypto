@@ -20,6 +20,7 @@ SBOX = (12, 5, 6, 11, 9, 0, 10, 13, 3, 14, 15, 8, 4, 7, 1, 2)
 
 
 def level(steps):
+    """Map the project's provisional step counts to three difficulty bands."""
     return "Simple" if steps <= 2 else "Intermediate" if steps <= 5 else "Complex"
 
 
@@ -29,6 +30,7 @@ def arithmetic(expression):
     tree = ast.parse(expression, mode="eval")
 
     def walk(node):
+        # Interpret only arithmetic syntax, using fractions to avoid rounding errors.
         if isinstance(node, ast.Constant) and type(node.value) in (int, float):
             raw = ast.get_source_segment(expression, node)
             if not raw or not re.fullmatch(r"(?:\d+(?:\.\d*)?|\.\d+)", raw):
@@ -77,6 +79,7 @@ def gsm_record(item, source_line):
             return None
         steps += count
         last = value
+    # Consistent annotated arithmetic does not replace human review of the question.
     if steps < 1 or last != Fraction(final):
         return None
     return {
@@ -89,6 +92,7 @@ def gsm_record(item, source_line):
 
 
 def gsm_candidates(path=SOURCE):
+    """Verify the pinned source and group eligible GSM8K items by difficulty."""
     raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest() != SOURCE_SHA256:
         raise ValueError("GSM8K source hash differs from the pinned source")
@@ -101,8 +105,10 @@ def gsm_candidates(path=SOURCE):
 
 
 def select_gsm(groups):
+    """Select a fixed number per level using seeded, deterministic hashes."""
     selected = []
     for name in LEVELS:
+        # Sorting a seeded hash makes selection independent of source iteration order.
         ordered = sorted(groups[name], key=lambda r: hashlib.sha256(
             f"{SEED}:{r['question_id']}".encode()).hexdigest())
         if len(ordered) < PER_LEVEL:
@@ -112,9 +118,11 @@ def select_gsm(groups):
 
 
 def toy_answer(iv, blocks):
+    """Calculate the final toy-CBC block and retain its intermediate trace."""
     previous = iv
     trace = []
     for block in blocks:
+        # In CBC, each plaintext block is XORed with the preceding ciphertext.
         mixed = block ^ previous
         previous = SBOX[mixed]
         trace.append({"plaintext": block, "xor_result": mixed, "ciphertext": previous})
@@ -122,6 +130,7 @@ def toy_answer(iv, blocks):
 
 
 def crypto_records():
+    """Generate reproducible toy-CBC questions and their reference traces."""
     rng = random.Random(SEED)
     output = []
     mapping = ", ".join(f"{i:X}->{value:X}" for i, value in enumerate(SBOX))
@@ -158,10 +167,12 @@ def crypto_records():
 
 
 def serialized(records):
+    """Encode records consistently for reproducible dataset hashes."""
     return "".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in records).encode("utf-8")
 
 
 def build():
+    """Build the two datasets and a manifest with provenance and hashes."""
     candidates = gsm_candidates()
     math = select_gsm(candidates)
     crypto = crypto_records()
@@ -181,6 +192,7 @@ def build():
 
 
 def main():
+    """Check generated files or write them with overwrite protection."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, default=ROOT / "prepared")
     parser.add_argument("--check", action="store_true", help="compare files without writing")

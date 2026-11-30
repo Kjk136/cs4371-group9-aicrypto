@@ -118,6 +118,7 @@ class OllamaProvider:
         self._opener = opener
 
     def generate(self, prompt: str, settings: dict[str, Any]) -> str:
+        """Send a prompt to Ollama and return its generated text."""
         options: dict[str, Any] = {}
         if "temperature" in settings:
             options["temperature"] = settings["temperature"]
@@ -191,6 +192,7 @@ class OpenAIProvider:
         self._opener = opener
 
     def generate(self, prompt: str, settings: dict[str, Any]) -> str:
+        """Send a prompt to the OpenAI Responses API and extract its text."""
         body: dict[str, Any] = {
             "model": self.model,
             "input": prompt,
@@ -275,6 +277,7 @@ class GeminiProvider:
         self._next_request_at = 0.0
 
     def _send(self, request: Request) -> Any:
+        """Pace Gemini requests and retry rate limits using the server's delay."""
         for attempt in range(GEMINI_RATE_LIMIT_RETRIES + 1):
             delay = self._next_request_at - monotonic()
             if delay > 0:
@@ -290,6 +293,7 @@ class GeminiProvider:
                 if attempt == GEMINI_RATE_LIMIT_RETRIES:
                     raise GeminiRateLimitError("Gemini still returned HTTP 429 after waiting and retrying") from exc
                 retry_after = exc.headers.get("Retry-After", "") if exc.headers else ""
+                # Honor either form of Retry-After, but wait at least the backoff.
                 wait = 65 * (attempt + 1)
                 if retry_after.isdecimal():
                     wait = max(wait, int(retry_after))
@@ -304,6 +308,7 @@ class GeminiProvider:
                 print(f"Gemini returned HTTP 429. Waiting {wait:.0f}s before retrying.", file=sys.stderr, flush=True)
 
     def generate(self, prompt: str, settings: dict[str, Any]) -> str:
+        """Send a rate-limited Gemini request and extract its text."""
         config = {}
         if "max_output_tokens" in settings:
             config["maxOutputTokens"] = settings["max_output_tokens"]
@@ -361,6 +366,7 @@ def load_resume_responses(
     for field, value in expected.items():
         if metadata.get(field) != value:
             raise ValueError(f"Resume run {field} differs from the current run")
+    # Reuse answers only when the run used the same dataset contents and settings.
     if sorted(item["sha256"] for item in metadata["input_files"]) != sorted(
         item["sha256"] for item in input_provenance
     ):
@@ -450,10 +456,12 @@ def run_experiment(
     total_attempts = len(selected) * trials_per_question
     with output.open("x", encoding="utf-8", newline="\n") as sink:
         for question in selected:
+            # Only question text enters the prompt; answer keys stay in the dataset.
             prompt = prompt_template.format(question=question["question"])
             for trial_number in range(1, trials_per_question + 1):
                 prior = reused.get((question["question_id"], trial_number))
                 if prior is not None:
+                    # Copy successful prior trials into the new run with provenance.
                     record = {
                         **prior, "run_id": run_id,
                         "reused_from_run_id": prior.get("reused_from_run_id", prior["run_id"]),
@@ -465,6 +473,7 @@ def run_experiment(
                         progress_callback(attempted + reused_count, total_attempts, question["question_id"], "reused")
                     continue
                 if stopped_for_rate_limit:
+                    # Do not issue further Gemini requests once retries are exhausted.
                     continue
                 attempted += 1
                 try:

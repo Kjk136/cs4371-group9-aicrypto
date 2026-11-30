@@ -32,10 +32,12 @@ FIELDS = (
 
 
 def jsonl(path):
+    """Read nonblank JSON Lines records from a UTF-8 file."""
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 def sha256(path):
+    """Return a file's SHA-256 hash for the review manifest."""
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
@@ -121,6 +123,7 @@ def build():
 
 
 def main():
+    """Write a new review queue without replacing an existing one."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, default=ROOT / "review")
     args = parser.parse_args()
