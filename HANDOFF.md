@@ -306,6 +306,34 @@ longer present. Prior audit entries retain the historical verification record.
 Original run JSONL and metadata, datasets, and other project tests are preserved.
 See `evaluation/README.md` for usage. Answer scoring remains pending.
 
+## Dataset review work in progress (2026-11-29)
+
+All 90 original toy-cipher prompts contain the phrase “P1 onward”; three saved
+Qwen responses interpreted a listed value as applying to further blocks and lack
+the requested final-answer marker. Jeheon decided to keep the original dataset
+and selected **unscorable with coverage reported** for the three affected Qwen
+trials. The earlier, never-published wording draft was discarded. The original
+questions, responses, and model comparison output remain unchanged.
+
+`data/review/response_dispositions.csv` records this decision for
+`crypto-cbc-1-004`, `crypto-cbc-1-019`, and `crypto-cbc-1-021` in run
+`qwen9b-all-180-20261129T224728Z-6558d6`, trial 1, model `ollama/qwen3.5:9b`.
+These requests have `execution_status: success`, but their extracted answer and
+correctness must be null if an evaluator uses the decision. Do not mark them
+incorrect. This is a response-level decision and does not automatically exclude
+the question for Gemini or OpenAI. Report planned, scored, and unscorable counts
+and use a clearly defined common question set for paired model comparisons.
+
+The comparison exporter does not automatically consume the disposition file;
+coordinate evaluator integration with its owner. `data/REVIEW_NOTES.md`
+explains the decision and additional GSM8K flags. `data/review_queue.py` and the
+180-row queue provide question text and reference evidence for two independent
+human reviewers. Reviewer fields remain blank and no question or reference has
+been marked human verified. Four tests in `tests/test_review_queue.py` cover
+queue construction, the three response dispositions, and overwrite protection.
+On Windows with Python 3.13.7, all 59 tests passed and the original pilot
+reproduced via `python -m data.prepare --check`.
+
 ## AI-agent working instructions
 
 Before doing project work, read this handoff and the relevant component README.

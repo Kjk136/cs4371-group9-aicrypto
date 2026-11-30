@@ -1,0 +1,4 @@
+question_id,run_id,model_identifier,trial_number,execution_status,scoring_status,extracted_answer,correctness,reason,decision_by,decision_date
+crypto-cbc-1-004,qwen9b-all-180-20261129T224728Z-6558d6,ollama/qwen3.5:9b,1,success,unscorable,,,no requested final-answer marker,Jeheon Kim,2026-11-29
+crypto-cbc-1-019,qwen9b-all-180-20261129T224728Z-6558d6,ollama/qwen3.5:9b,1,success,unscorable,,,no requested final-answer marker,Jeheon Kim,2026-11-29
+crypto-cbc-1-021,qwen9b-all-180-20261129T224728Z-6558d6,ollama/qwen3.5:9b,1,success,unscorable,,,no requested final-answer marker,Jeheon Kim,2026-11-29

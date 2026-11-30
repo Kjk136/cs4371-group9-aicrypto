@@ -177,17 +177,17 @@ risks, and limitations. [Findings](analysis/FINDINGS.md) remain pending experime
 [AICrypto: A Comprehensive Benchmark For Evaluating Cryptography Capabilities of Large Language Models](https://arxiv.org/abs/2507.09580v1),
 arXiv:2507.09580v1, July 13, 2025. The original version is used for citation evidence.
 
-The two additional scholarly relationships were checked against the papers on
-2026-11-26:
+The two additional scholarly relationships were checked against the papers:
 
 | Requirement | Reference | Verified evidence and relevance |
 | --- | --- | --- |
 | Foundational predecessor | Sumith Kulal et al., [SPoC: Search-based Pseudocode to Code](https://proceedings.neurips.cc/paper_files/paper/2019/hash/7298332f04ac004a0ca44cc69ecf6f6b-Abstract.html), NeurIPS 2019. | [AICrypto v1](https://arxiv.org/html/2507.09580v1#S3.SS3), §3.3 and References, explicitly cites SPoC when describing its pass@k-style, three-attempt CTF metric. [SPoC](https://arxiv.org/html/1906.04908) §6 measures synthesis success within a trial budget. The procedures are related, not identical. |
 | Subsequent paper building upon AICrypto | Baicheng Chen et al., [CREBench: Evaluating Large Language Models in Cryptographic Binary Reverse Engineering](https://arxiv.org/html/2604.03750v1), arXiv:2604.03750v1, April 4, 2026. | CREBench §4.1 explicitly follows Wang et al. (2025a) for its ReAct-style agent framework; its References identifies that citation as AICrypto, arXiv:2507.09580. It applies the framework to cryptographic binary reverse engineering with graded difficulty and intermediate tasks. This is direct methodological reuse, not just a related-work citation. |
 
-Codex checked both relationships against the linked papers; required human review
-and final reference formatting remain. [ARCHAEOLOGY.md](ARCHAEOLOGY.md) explains
-the lineage, scope, and AICrypto version differences. Cybench remains useful
+Codex checked both relationships against the linked papers. On 2026-11-29 Jeheon
+verified the AICrypto and CREBench citation passages and SPoC's metric. The
+additional CREBench scope and subtask details in [ARCHAEOLOGY.md](ARCHAEOLOGY.md)
+still need human review. Cybench remains useful
 related work, but its citation does not itself establish direct design influence.
 The methodology also cites [Zhang et al. (2024), A Careful Examination of Large
 Language Model Performance on Grade School Arithmetic](https://arxiv.org/html/2405.00332v1)

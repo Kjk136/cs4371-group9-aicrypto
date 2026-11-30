@@ -2,3 +2,5 @@
 data/source/gsm8k_test.jsonl text eol=lf
 data/prepared/*.jsonl text eol=lf
 data/prepared/manifest.json text eol=lf
+data/review/*.json text eol=lf
+data/review/*.csv text eol=lf
