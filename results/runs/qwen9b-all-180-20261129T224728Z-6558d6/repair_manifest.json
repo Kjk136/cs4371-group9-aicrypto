@@ -1,0 +1,108 @@
+{
+  "repair_run_id": "qwen9b-repair-15-20261130",
+  "replaced_at": "2026-11-29T23:55:07+00:00",
+  "backup_file": "responses.jsonl.before-qwen-repair",
+  "previous_settings": {
+    "temperature": 0,
+    "max_output_tokens": 1024,
+    "think": false
+  },
+  "replacement_settings": {
+    "max_output_tokens": 2048,
+    "temperature": 0,
+    "think": false
+  },
+  "replacement_count": 15,
+  "replacements": [
+    {
+      "question_id": "crypto-cbc-1-002",
+      "original_response_sha256": "be0d97fc971323bb2c2dbb4c830f2e779e582039616ef8b6583f1fc02466d056",
+      "replacement_response_sha256": "a5b7b7c5f4e6eb7cba0d0d6e9d622d4193ac296201de53dc69461a1c4b3938fd",
+      "has_final_answer_marker": true
+    },
+    {
+      "question_id": "crypto-cbc-1-004",
+      "original_response_sha256": "e9b1284e8ceebfd8cd00d9186cbd293bee1f8b8f204e469d58cd352d7c24686c",
+      "replacement_response_sha256": "c54a373d855142f3bde17b2841886b102f95dce06c61cc33417d02a0eef3b97e",
+      "has_final_answer_marker": false
+    },
+    {
+      "question_id": "crypto-cbc-1-008",
+      "original_response_sha256": "dabf3fb69d2830480f78b97b69e58154dae696a87ea8da166b0d9f962764e069",
+      "replacement_response_sha256": "0f01d8df01fdb2f31f885fa078f681ec15b301812f94847ed49411d3fcdd6794",
+      "has_final_answer_marker": true
+    },
+    {
+      "question_id": "crypto-cbc-1-009",
+      "original_response_sha256": "bc026dcd087424adbb26b84887c0f94aeb4207b5d09cbcaf2821d47c4a9782b2",
+      "replacement_response_sha256": "167493dd70f249a9cc3a5c183ab5d7963eef5b34b7fbb8be6456207bb2856a7e",
+      "has_final_answer_marker": true
+    },
+    {
+      "question_id": "crypto-cbc-1-010",
+      "original_response_sha256": "fdb9b9046b06882f9c828a4870a41f0643ec0bd8399de1dae4080fe466562917",
+      "replacement_response_sha256": "5b4c136f36cd5b6fb9ee7a8b6987490e569f5a5f3b2645788732125cb15fa931",
+      "has_final_answer_marker": true
+    },
+    {
+      "question_id": "crypto-cbc-1-011",
+      "original_response_sha256": "f87db89c5cda21607b29f39e839f7757b47a9cdbc2223b1ba246902834b7ac01",
+      "replacement_response_sha256": "4c187e067674ba2d5d77de060489ae5f3e4650c6751b36a2c88342623095aa7e",
+      "has_final_answer_marker": true
+    },
+    {
+      "question_id": "crypto-cbc-1-019",
+      "original_response_sha256": "ce01ed630c266ad5899aa3781baf7eaae01fa0a46c907d11e327b6d098ad1e04",
+      "replacement_response_sha256": "3f6347c7ec65e6b2dae46bdb3006a42a1bcc85465c194d4993448b640e24d434",
+      "has_final_answer_marker": false
+    },
+    {
+      "question_id": "crypto-cbc-1-021",
+      "original_response_sha256": "5bef8f314d6fd5c3d2877cc68c695d8f48f55357ce3eddd7cb00e04209c0bcc0",
+      "replacement_response_sha256": "e297eb0911de6e7096a853ca03227ecf550ea19b92042ccfa9d4bb5e9bc6abc8",
+      "has_final_answer_marker": false
+    },
+    {
+      "question_id": "crypto-cbc-1-022",
+      "original_response_sha256": "ff48dde8eb52c1e312db11ae23c285572d7361391dbed61a866ee49b5ece038c",
+      "replacement_response_sha256": "1b91fbefd9a896ee8c1004875c5c765204182de2143ff7f612f3a2ecab89d71c",
+      "has_final_answer_marker": true
+    },
+    {
+      "question_id": "crypto-cbc-1-028",
+      "original_response_sha256": "3dd18eee6904d8c77f51cef4f9104bce446fea865e5bd0305e207b17bafddcec",
+      "replacement_response_sha256": "a3710b186d1a539ef8104192553804eeec9eb909cb62c5727f01313662483fd1",
+      "has_final_answer_marker": true
+    },
+    {
+      "question_id": "crypto-cbc-1-029",
+      "original_response_sha256": "5d23a40c7cefff06aa51dbd844bb65ccd62457fde8afd7b4ba4c3d4c81ecd9f7",
+      "replacement_response_sha256": "3830053617d77a81b9c63083e8b43f63ccb8fccd7a1ed5c019f667f5f1ad2c4c",
+      "has_final_answer_marker": true
+    },
+    {
+      "question_id": "crypto-cbc-2-016",
+      "original_response_sha256": "7ea6607c6535b5c27b9112de3870a9e93b11008b22009afa7382b55fdbeeb4eb",
+      "replacement_response_sha256": "7368dce0982c03dce9b7b21529c7a2268fa87d6bc9f1fd44a19fccf47109bb14",
+      "has_final_answer_marker": true
+    },
+    {
+      "question_id": "crypto-cbc-2-023",
+      "original_response_sha256": "beb02741480179172741a38ce912c5485dc44525f7d78a769815ed94ba3c4c15",
+      "replacement_response_sha256": "3f7776b6b6cad8ea9ad19837e671de66bb79e9b5a4a1d594306031a67825e432",
+      "has_final_answer_marker": true
+    },
+    {
+      "question_id": "crypto-cbc-3-006",
+      "original_response_sha256": "c8ea60d26e712a8ace88e2222b80271e8b066abe5d36ce050dab6279ab185ae6",
+      "replacement_response_sha256": "61b7d8426dfdaed94ad5156c4e2fa301e05b926e644e92c1864bef844a84b5a7",
+      "has_final_answer_marker": true
+    },
+    {
+      "question_id": "gsm8k-test-0140",
+      "original_response_sha256": "ab9efc6a283dc3b83f8e1bc71eded7c4f16aedb0591a8f29f51e8da9b2ddca44",
+      "replacement_response_sha256": "b1cdc882fd6d4f9acd581ec148189e3f023392e7905e4c26bfb3fccfb2c6cf80",
+      "has_final_answer_marker": true
+    }
+  ]
+}

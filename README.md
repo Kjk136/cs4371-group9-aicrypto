@@ -8,15 +8,16 @@ decrease as required reasoning steps increase; **it has not been confirmed**.
 [GSM8K](https://github.com/openai/grade-school-math) is the mathematical baseline.
 A development pilot contains selected GSM8K questions and original toy
 cryptography questions. Their answers and step counts still require human review
-before use in a study. No real experiments have been conducted. Synthetic records
-under `tests/` are software tests only.
+before use in a study. Local model smoke tests have exercised the runner, but no
+approved research experiment has been completed. Synthetic records under `tests/`
+are software tests only.
 
 ## Implementation status and team responsibilities
 
 | Role | Development location | Implemented | Remaining work |
 | --- | --- | --- | --- |
 | 1. Dataset Development | `data/` | Reproducible, balanced 180-question development pilot; provisional rubric; source and toy-answer checks | Human review of answers, counts and wording; decide on a study dataset and freeze its rubric and provenance. |
-| 2. LLM Integration and Experiment Execution | `experiment/` | Directory documentation | API communication, standardized prompts, execution, response recording, trial identities, and run metadata. |
+| 2. LLM Integration and Experiment Execution | `experiment/` | JSONL runner, fixed Qwen3.5:9b full-dataset script, prompt separation, response/error records, trial identities, run metadata, mock-provider tests, and six-question smoke run | Use local Ollama `qwen3.5:9b` for project runs; complete evaluator integration. |
 | 3. Answer Evaluation | `evaluation/` | Directory documentation | Answer extraction/normalization, verified-answer comparison, correctness, failure propagation, and evaluation tests. |
 | 4. Research and Statistical Analysis | `analysis/` | Standalone analysis CLI, validation, accuracy summaries, comparisons, graphs, methodology, and automated tests | Agree on controls/rubric; analyze real results; review limitations; interpret findings and conclusions. |
 | 5. Application and Integration | `app.py` | Streamlit shell with selectors, disabled model/run controls, empty table, and labeled placeholders | Connect components, implement experiment controls, display summaries/graphs, and verify end-to-end reproducibility. |
@@ -31,8 +32,8 @@ answers. All five members must document their actual AI usage and verification.
 Dataset → LLM Experiment Runner → Answer Evaluation → Statistical Analysis → Dashboard
 ```
 
-The development datasets, dashboard shell, and standalone analysis are implemented;
-the runner, evaluator, and pipeline integration remain pending.
+The development datasets, local-model runner, dashboard shell, and standalone
+analysis are implemented. The evaluator and pipeline integration remain pending.
 
 ```text
 app.py                         Streamlit dashboard shell
@@ -47,15 +48,18 @@ data/prepared/                 Development-only JSONL datasets and manifest
 data/README.md                 Provenance, limitations, review and integration
 ARCHAEOLOGY.md                 Research lineage and source verification guide
 experiment/                    LLM Integration and Experiment Execution
+experiment/run.py              JSONL runner with Ollama/OpenAI backends and CLI
+experiment/run_qwen_full.py    Preflighted 180-question Qwen3.5:9b run
 evaluation/                    Answer Evaluation
-results/                       Future real experimental output; currently README only
+results/                       Raw Qwen run responses and metadata; not evaluated research results
 tests/test_analysis.py         Statistical analysis tests
 tests/test_dataset.py          Dataset preparation and toy-cipher tests
+tests/test_experiment.py       Runner tests using fake Ollama/OpenAI providers
 tests/fixtures/                Explicitly synthetic evaluated records
 requirements.txt               Streamlit and Matplotlib
 AI_AUDIT.md                     Official team AI audit
 AI_AUDIT_Template_Fall2026.docx  Instructor's original, unmodified reference template
-.env.example                   Empty future settings; not read by the dashboard
+.env.example                   OpenAI environment-variable example; not loaded automatically
 .gitignore                     Environments, caches, local output, and secrets
 ```
 
@@ -132,10 +136,10 @@ See [analysis/README.md](analysis/README.md) for schema, diagnostics, and exit c
 
 ## Component interfaces
 
-Use UTF-8 JSON Lines: one object per line. The runner interface remains proposed;
-prepared development records follow the dataset fields below with additional
-provenance and review fields. The evaluated-result interface is enforced by the analysis
-component. Coordinate any field or meaning changes across roles.
+Use UTF-8 JSON Lines: one object per line. The runner input and raw-response
+interface are implemented; prepared development records include additional
+provenance and review fields. The evaluated-result interface is enforced by the
+analysis component. Coordinate any field or meaning changes across roles.
 
 | Boundary | Required fields / behavior |
 | --- | --- |

@@ -10,7 +10,10 @@ Use `python` in an activated environment or on Linux. Tests use the standard-lib
 `unittest` runner. No API, external service, or real experiment is invoked.
 `test_analysis.py` uses synthetic records only. `test_dataset.py` checks the pinned
 GSM8K source and development selection plus original toy-cipher records; it does
-not evaluate any model or replace the required human review.
+not evaluate any model or replace the required human review. `test_experiment.py`
+uses fake providers to check runner selection, prompt privacy, output/error records,
+metadata, and OpenAI API request construction; it makes no network/API calls and
+requires no API key.
 
 `fixtures/synthetic_evaluated.jsonl` contains ten artificial evaluated records,
 identified by run ID `SYNTHETIC_TEST_ONLY`. They are arithmetic fixtures, not dataset
@@ -43,3 +46,9 @@ These are manually verifiable expectations; human review of the tests is pending
 2026-11-26. Further component tests belong here as those components are developed.
 On 2026-11-28, all 33 analysis and dataset tests passed on Windows with Python
 3.13.7 and the declared dependencies.
+
+On 2026-11-29, all 13 runner tests and all 6 dataset tests passed on macOS with
+Python 3.14.3. A full run in that environment had four analysis test failures or
+errors because Matplotlib was not installed; the project requirements were not
+installed in that environment. Local Ollama smoke runs are documented separately
+in `HANDOFF.md` and are not covered by this automated suite.
