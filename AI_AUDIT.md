@@ -91,7 +91,7 @@ Official roles: Reviewer, Archaeologist, Student Researcher, Reproducibility Che
   and corrected the extra row. We learned that even a simple task as counting 
   or identifying can have semantic errors from AI, emphasizingthe importance of 
   human verification. 
-  - Failure 2: AI described Cybench as a foundational influence on AICrypto. 
+  - Failure 2: In Entry 9, AI described Cybench as a foundational influence on AICrypto. 
   Verification showed that AICrypto cited Cybench as relevant prior work, but 
   the citation alone did not prove direct design influence. This was an important
   implication of AI checking; because we wanted it to find papers that AICrypto had cited,
