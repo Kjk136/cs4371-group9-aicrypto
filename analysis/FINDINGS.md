@@ -1,8 +1,9 @@
 # Research findings
 
-**Status: pending real experiments.** No real evaluated experiment results have
-been analyzed. Synthetic test fixtures verify software arithmetic only and provide
-no evidence for or against the research hypothesis.
+The [class report](../report/report.md) presents preliminary coverage and
+exact-match results from the three saved pilot runs. The research results below
+still depend on reviewing the reference answers and step counts and applying an
+agreed scoring rubric. Synthetic fixtures are used to test the analysis code.
 
 | Research output | Status |
 | --- | --- |

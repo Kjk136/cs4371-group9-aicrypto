@@ -50,5 +50,5 @@ On 2026-11-28, all 33 analysis and dataset tests passed on Windows with Python
 On 2026-11-29, all 13 runner tests and all 6 dataset tests passed on macOS with
 Python 3.14.3. A full run in that environment had four analysis test failures or
 errors because Matplotlib was not installed; the project requirements were not
-installed in that environment. Local Ollama smoke runs are documented separately
-in `HANDOFF.md` and are not covered by this automated suite.
+installed in that environment. The [class report](../report/report.md) describes
+the saved model runs. This automated suite uses fake providers.

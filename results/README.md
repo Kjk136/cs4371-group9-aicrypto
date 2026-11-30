@@ -1,6 +1,9 @@
-# Future experimental output
+# Pilot results
 
-Reserve this directory for real experiment responses, metadata, evaluated results,
-and analysis outputs. It currently contains no experimental results. The team
-should agree on naming and reproducibility metadata before producing outputs.
-Review future files for credentials or sensitive content before sharing them.
+- [Saved model runs and metadata](runs)
+- [Extracted final answers](all-models-180.csv)
+- [Cleaned answers used for the comparison](all-models-180-final.csv)
+- [Comparison tables and plots](model-comparison)
+
+See the [class report](../report/report.md) for the methods, main results, and
+limits of the pilot comparison.
