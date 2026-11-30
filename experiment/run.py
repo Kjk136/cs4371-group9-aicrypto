@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from getpass import GetPassWarning, getpass
 import hashlib
 import json
 import os
 from pathlib import Path
 import sys
+from time import monotonic, sleep
 from typing import Any, Callable
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
@@ -39,7 +41,9 @@ HOSTED_MODELS = {
     "openai": "gpt-6.1-terra",
     "gemini": "gemini-3.5-flash-lite",
 }
-RUNNER_VERSION = "0.4.0"
+GEMINI_REQUESTS_PER_MINUTE = 12
+GEMINI_RATE_LIMIT_RETRIES = 2
+RUNNER_VERSION = "0.5.0"
 # Hosted CLI additions do not change Ollama's execution or output contract.
 OLLAMA_RUNNER_VERSION = "0.2.0"
 
@@ -228,6 +232,10 @@ class OpenAIProvider:
         raise RuntimeError("OpenAI API response contained no output text")
 
 
+class GeminiRateLimitError(RuntimeError):
+    """Gemini continued to return HTTP 429 after waiting and retrying."""
+
+
 class GeminiProvider:
     """Text generation through the Gemini Developer API."""
 
@@ -240,6 +248,7 @@ class GeminiProvider:
         api_key_env: str = "GEMINI_API_KEY",
         timeout: float = 120,
         opener=urlopen,
+        requests_per_minute: int = GEMINI_REQUESTS_PER_MINUTE,
     ):
         self.model = model.strip().removeprefix("models/")
         if not self.model:
@@ -250,6 +259,39 @@ class GeminiProvider:
             raise ValueError(f"Set the {api_key_env} environment variable to use the Gemini API")
         self.timeout = timeout
         self._opener = opener
+        if requests_per_minute < 1:
+            raise ValueError("Gemini requests per minute must be positive")
+        self.requests_per_minute = requests_per_minute
+        self._next_request_at = 0.0
+
+    def _send(self, request: Request) -> Any:
+        for attempt in range(GEMINI_RATE_LIMIT_RETRIES + 1):
+            delay = self._next_request_at - monotonic()
+            if delay > 0:
+                sleep(delay)
+            self._next_request_at = monotonic() + 60 / self.requests_per_minute
+            try:
+                with self._opener(request, timeout=self.timeout) as response:
+                    return json.loads(response.read().decode("utf-8"))
+            except HTTPError as exc:
+                exc.close()
+                if exc.code != 429:
+                    raise RuntimeError(f"Gemini API returned HTTP {exc.code}") from exc
+                if attempt == GEMINI_RATE_LIMIT_RETRIES:
+                    raise GeminiRateLimitError("Gemini still returned HTTP 429 after waiting and retrying") from exc
+                retry_after = exc.headers.get("Retry-After", "") if exc.headers else ""
+                wait = 65 * (attempt + 1)
+                if retry_after.isdecimal():
+                    wait = max(wait, int(retry_after))
+                elif retry_after:
+                    try:
+                        retry_at = parsedate_to_datetime(retry_after)
+                        if retry_at.tzinfo is not None:
+                            wait = max(wait, (retry_at - datetime.now(timezone.utc)).total_seconds())
+                    except ValueError:
+                        pass
+                self._next_request_at = max(self._next_request_at, monotonic() + wait)
+                print(f"Gemini returned HTTP 429. Waiting {wait:.0f}s before retrying.", file=sys.stderr, flush=True)
 
     def generate(self, prompt: str, settings: dict[str, Any]) -> str:
         config = {}
@@ -269,10 +311,7 @@ class GeminiProvider:
             method="POST",
         )
         try:
-            with self._opener(request, timeout=self.timeout) as response:
-                payload = json.loads(response.read().decode("utf-8"))
-        except HTTPError as exc:
-            raise RuntimeError(f"Gemini API returned HTTP {exc.code}") from exc
+            payload = self._send(request)
         except (URLError, TimeoutError) as exc:
             raise RuntimeError("Could not reach the Gemini API") from exc
         except json.JSONDecodeError as exc:
@@ -295,6 +334,52 @@ class GeminiProvider:
         return answer
 
 
+def load_resume_responses(
+    source: Path, input_provenance, model_identifier, prompt_template, settings, trials_per_question,
+):
+    """Read successful trials from a completed or rate-limited Gemini run."""
+    metadata = json.loads((source / "metadata.json").read_text(encoding="utf-8"))
+    if not isinstance(metadata, dict) or not {"run_id", "input_files", "question_ids"} <= metadata.keys():
+        raise ValueError("Resume run metadata is incomplete")
+    expected = {
+        "provider": "gemini",
+        "model_identifier": model_identifier,
+        "prompt_template": prompt_template,
+        "settings": settings,
+        "trials_per_question": trials_per_question,
+    }
+    for field, value in expected.items():
+        if metadata.get(field) != value:
+            raise ValueError(f"Resume run {field} differs from the current run")
+    if sorted(item["sha256"] for item in metadata["input_files"]) != sorted(
+        item["sha256"] for item in input_provenance
+    ):
+        raise ValueError("Resume run input datasets differ from the current run")
+
+    run_id = metadata["run_id"]
+    rows = {}
+    seen = set()
+    known_ids = set(metadata["question_ids"])
+    with (source / "responses.jsonl").open(encoding="utf-8") as responses:
+        for line in responses:
+            row = json.loads(line)
+            if not isinstance(row, dict):
+                raise ValueError("Resume run contains an invalid response record")
+            question_id, trial = row.get("question_id"), row.get("trial_number")
+            key = (question_id, trial)
+            if (
+                row.get("run_id") != run_id or row.get("model_identifier") != model_identifier
+                or question_id not in known_ids or type(trial) is not int
+                or not 1 <= trial <= trials_per_question or key in seen
+            ):
+                raise ValueError("Resume run contains an invalid or duplicate trial")
+            seen.add(key)
+            response = row.get("model_response")
+            if row.get("execution_status") == "success" and isinstance(response, str) and response.strip():
+                rows[key] = row
+    return run_id, rows
+
+
 def run_experiment(
     *,
     input_paths: list[str | Path],
@@ -308,6 +393,7 @@ def run_experiment(
     settings: dict[str, Any] | None = None,
     retry_policy: str = "no automatic retries",
     progress_callback: Callable[[int, int, str, str], None] | None = None,
+    resume_from: Path | None = None,
 ) -> dict[str, Any]:
     """Run selected questions, saving one response record per attempted trial."""
     if not isinstance(run_id, str) or not run_id.strip():
@@ -322,6 +408,12 @@ def run_experiment(
     settings = dict(settings or {})
     started_at = _utc_now()
     all_questions, input_provenance = load_questions(input_paths)
+    reused = {}
+    resumed_run_id = None
+    if resume_from is not None:
+        resumed_run_id, reused = load_resume_responses(
+            resume_from, input_provenance, provider.model_identifier, prompt_template, settings, trials_per_question,
+        )
     if question_ids is None:
         selected = all_questions
     else:
@@ -343,11 +435,27 @@ def run_experiment(
 
     failures: list[dict[str, Any]] = []
     attempted = 0
+    reused_count = 0
+    stopped_for_rate_limit = False
     total_attempts = len(selected) * trials_per_question
     with output.open("x", encoding="utf-8", newline="\n") as sink:
         for question in selected:
             prompt = prompt_template.format(question=question["question"])
             for trial_number in range(1, trials_per_question + 1):
+                prior = reused.get((question["question_id"], trial_number))
+                if prior is not None:
+                    record = {
+                        **prior, "run_id": run_id,
+                        "reused_from_run_id": prior.get("reused_from_run_id", prior["run_id"]),
+                    }
+                    sink.write(json.dumps(record, ensure_ascii=False) + "\n")
+                    sink.flush()
+                    reused_count += 1
+                    if progress_callback is not None:
+                        progress_callback(attempted + reused_count, total_attempts, question["question_id"], "reused")
+                    continue
+                if stopped_for_rate_limit:
+                    continue
                 attempted += 1
                 try:
                     response = provider.generate(prompt, settings)
@@ -364,6 +472,7 @@ def run_experiment(
                         "execution_status": "success",
                     }
                 except Exception as exc:  # Record per-trial provider failures and continue.
+                    stopped_for_rate_limit = isinstance(exc, GeminiRateLimitError)
                     record = {
                         "question_id": question["question_id"],
                         "model_identifier": provider.model_identifier,
@@ -382,7 +491,7 @@ def run_experiment(
                 sink.flush()
                 if progress_callback is not None:
                     progress_callback(
-                        attempted,
+                        attempted + reused_count,
                         total_attempts,
                         question["question_id"],
                         record["execution_status"],
@@ -406,6 +515,14 @@ def run_experiment(
         "failure_count": len(failures),
         "failures": failures,
     }
+    if resume_from is not None:
+        metadata.update(resumed_from_run_id=resumed_run_id, reused_trials=reused_count)
+    if provider_name == "gemini":
+        metadata.update(
+            requests_per_minute=provider.requests_per_minute,
+            retry_policy=f"Up to {GEMINI_RATE_LIMIT_RETRIES} retries on HTTP 429 with backoff",
+            stopped_for_rate_limit=stopped_for_rate_limit,
+        )
     metadata_file.write_text(json.dumps(metadata, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return metadata
 
@@ -446,6 +563,14 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--max-output-tokens", type=int, help="Output limit (4096 for hosted shortcuts, otherwise 512)")
     parser.add_argument("--output-dir", default=None, help="Defaults to results/runs/<run-id>/")
     parser.add_argument("--timeout", type=float, default=600)
+    parser.add_argument(
+        "--requests-per-minute", type=int,
+        help=f"Gemini request rate per process (default {GEMINI_REQUESTS_PER_MINUTE})",
+    )
+    parser.add_argument(
+        "--resume-from", type=Path, metavar="RUN_DIRECTORY",
+        help="Reuse successful responses from a prior Gemini run in the new run",
+    )
     args = parser.parse_args(argv)
     if args.hosted_shortcut:
         args.provider = args.hosted_shortcut
@@ -455,6 +580,10 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         parser.error("--model is required unless you use --openai or --gemini")
     if args.api_key is not None and args.provider == "ollama":
         parser.error("--api-key is only for OpenAI and Gemini")
+    if args.provider != "gemini" and (args.resume_from is not None or args.requests_per_minute is not None):
+        parser.error("--resume-from and --requests-per-minute are only for Gemini")
+    if args.requests_per_minute is not None and args.requests_per_minute < 1:
+        parser.error("--requests-per-minute must be positive")
     if args.max_output_tokens is None:
         args.max_output_tokens = 4096 if args.hosted_shortcut else 512
     if args.api_key_env is None:
@@ -464,6 +593,11 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return args
 
 
+def print_gemini_progress(done: int, total: int, question_id: str, status: str) -> None:
+    if done == 1 or done % 10 == 0 or done == total or status == "error":
+        print(f"Gemini [{done}/{total}] {question_id}: {status}", flush=True)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
     run_id = args.run_id or f"{args.provider}-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:6]}"
@@ -471,6 +605,7 @@ def main(argv: list[str] | None = None) -> int:
     input_paths = args.input_paths or [str(path) for path in DEFAULT_INPUT_PATHS]
     question_ids = list(SMOKE_TEST_QUESTION_IDS) if args.smoke_test else args.question_ids
     try:
+        progress_callback = None
         api_key = args.api_key
         if api_key == "":
             with warnings.catch_warnings():
@@ -491,7 +626,10 @@ def main(argv: list[str] | None = None) -> int:
         else:
             provider = GeminiProvider(
                 args.model, api_key=api_key, api_key_env=args.api_key_env, timeout=args.timeout,
+                requests_per_minute=args.requests_per_minute or GEMINI_REQUESTS_PER_MINUTE,
             )
+            print(f"Gemini request rate: up to {provider.requests_per_minute} per minute.", flush=True)
+            progress_callback = print_gemini_progress
         settings = {"max_output_tokens": args.max_output_tokens}
         if args.temperature is not None:
             settings["temperature"] = args.temperature
@@ -509,6 +647,8 @@ def main(argv: list[str] | None = None) -> int:
             question_ids=question_ids,
             trials_per_question=args.trials,
             settings=settings,
+            progress_callback=progress_callback,
+            resume_from=args.resume_from,
         )
     except (EOFError, GetPassWarning):
         print(f"Runner failed: Use a terminal or set {args.api_key_env}", file=sys.stderr)
@@ -516,9 +656,14 @@ def main(argv: list[str] | None = None) -> int:
     except (ValueError, FileExistsError, OSError, RuntimeError) as exc:
         print(f"Runner failed: {exc}", file=sys.stderr)
         return 2
-    print(f"Run {run_id}: {metadata['attempted_trials']} trials, {metadata['failure_count']} failures")
+    reused_trials = metadata.get("reused_trials", 0)
+    reused_summary = f", {reused_trials} prior successes reused" if reused_trials else ""
+    print(f"Run {run_id}: {metadata['attempted_trials']} trials, {metadata['failure_count']} failures{reused_summary}")
     print(f"Responses: {output_dir / 'responses.jsonl'}")
     print(f"Metadata: {output_dir / 'metadata.json'}")
+    if metadata.get("stopped_for_rate_limit"):
+        print("Gemini quota still blocked requests. Use --resume-from with this run after quota is available.", file=sys.stderr)
+        return 1
     return 0
 
 

@@ -6,9 +6,11 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 from experiment.run import (
     GeminiProvider,
+    GeminiRateLimitError,
     OllamaProvider,
     OpenAIProvider,
     SMOKE_TEST_QUESTION_IDS,
@@ -220,6 +222,57 @@ class OpenAIProviderTests(unittest.TestCase):
 
 
 class GeminiProviderTests(unittest.TestCase):
+    def test_spaces_requests_and_retries_429_after_retry_after_delay(self):
+        now = 100.0
+        starts = []
+
+        def fake_sleep(delay):
+            nonlocal now
+            now += delay
+
+        def fake_opener(request, timeout):
+            starts.append(now)
+            if len(starts) == 2:
+                raise HTTPError(request.full_url, 429, "rate limited", {"Retry-After": "75"}, None)
+            return BytesIO(b'{"candidates":[{"content":{"parts":[{"text":"Final answer: 4"}]}}]}')
+
+        provider = GeminiProvider("test-model", api_key="test-secret", opener=fake_opener)
+        with patch("experiment.run.monotonic", side_effect=lambda: now), patch("experiment.run.sleep", fake_sleep):
+            self.assertEqual(provider.generate("A", {}), "Final answer: 4")
+            self.assertEqual(provider.generate("B", {}), "Final answer: 4")
+        self.assertEqual(starts, [100.0, 105.0, 180.0])
+
+    def test_resume_reuses_successes_and_preserves_them_if_quota_stops_retry(self):
+        provider = GeminiProvider("test-model", api_key="test-secret")
+        with tempfile.TemporaryDirectory() as directory:
+            source, result = (Path(directory) / name for name in ("source", "result"))
+            options = {
+                "input_paths": DATA_FILES,
+                "provider": provider,
+                "question_ids": list(SMOKE_TEST_QUESTION_IDS),
+            }
+            with patch.object(provider, "generate", side_effect=[
+                "Final answer: 1", RuntimeError("old failure"), "Final answer: 3",
+                "Final answer: 4", "Final answer: 5", "Final answer: 6",
+            ]):
+                run_experiment(
+                    **options, run_id="source", output_path=source / "responses.jsonl",
+                    metadata_path=source / "metadata.json",
+                )
+            with patch.object(provider, "generate", side_effect=GeminiRateLimitError("quota blocked")) as generate:
+                metadata = run_experiment(
+                    **options, run_id="result", output_path=result / "responses.jsonl",
+                    metadata_path=result / "metadata.json", resume_from=source,
+                )
+            rows = [json.loads(line) for line in (result / "responses.jsonl").read_text().splitlines()]
+        generate.assert_called_once()
+        self.assertEqual(len(rows), 6)
+        self.assertEqual(rows[1]["execution_status"], "error")
+        self.assertEqual(rows[-1]["reused_from_run_id"], "source")
+        self.assertEqual({row["run_id"] for row in rows}, {"result"})
+        self.assertEqual(metadata["reused_trials"], 5)
+        self.assertTrue(metadata["stopped_for_rate_limit"])
+
     def test_cli_writes_shared_response_format_using_gemini_key(self):
         provider = GeminiProvider("test-model", api_key="test-secret")
         with tempfile.TemporaryDirectory() as directory:
@@ -236,7 +289,9 @@ class GeminiProviderTests(unittest.TestCase):
                 for line in (Path(directory) / "responses.jsonl").read_text().splitlines()
             ]
         self.assertEqual(result, 0)
-        factory.assert_called_once_with("test-model", api_key=None, api_key_env="GEMINI_API_KEY", timeout=600)
+        factory.assert_called_once_with(
+            "test-model", api_key=None, api_key_env="GEMINI_API_KEY", timeout=600, requests_per_minute=12,
+        )
         self.assertEqual([row["question_id"] for row in records], list(SMOKE_TEST_QUESTION_IDS))
         self.assertEqual({row["model_identifier"] for row in records}, {"gemini/test-model"})
 

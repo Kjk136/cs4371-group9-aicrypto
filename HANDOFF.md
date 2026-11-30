@@ -237,6 +237,14 @@ its 180-question preflight passed.
 The prepared datasets also passed their reproducibility check. Live hosted
 requests still require credentials and have not been verified.
 
+The initial Gemini run `gemini-20261130T022725Z-6fecc1` saved 23 successes and
+157 HTTP 429 failures. The paced recovery `gemini-20261130T023701Z-91a7d5`
+reused those 23 answers and successfully collected the other 157. Use the
+recovery run's `responses.jsonl` for evaluation. It has one final answer per
+question and its 180 question IDs match the full Qwen pilot. The initial
+Gemini run's metadata records the source of the reused answers. Its duplicate
+response file, the Gemini smoke test, and the failed OpenAI outputs were removed.
+
 ## Role 3: evaluator handoff
 
 The evaluator should consume the runner's raw JSONL and join each record to

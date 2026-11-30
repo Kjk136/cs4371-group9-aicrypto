@@ -63,6 +63,7 @@ Official roles: Reviewer, Archaeologist, Student Researcher, Reproducibility Che
 | 31 | 11/29/2026 |  | Added Gemini Developer API support to the existing runner and documented the two hosted pilot commands. | OK | Partially | Codex ran all 15 runner tests, including mocked Gemini HTTP and CLI checks, and verified dataset reproducibility. Live API verification remains pending. | Pending |
 | 32 | 11/29/2026 |  | Added root CLI shortcuts with model defaults and terminal API key entry. | OK | Partially | All 17 runner tests passed. Mocked checks verified key forwarding, model overrides, and that the key is absent from run artifacts. No live requests were made. | Pending |
 | 33 | 11/29/2026 |  | Preserved the Ollama CLI settings and metadata version alongside the hosted shortcuts. | OK | Partially | The unchanged Qwen script passed preflight, and all 18 runner tests passed, including a mocked Ollama CLI regression check. | Pending |
+| 34 | 11/29/2026 |  | Added Gemini request pacing, HTTP 429 backoff, and recovery from an existing run. | OK | Partially | All 20 runner tests passed. The user's live paced run collected 157 responses without request failures and reused 23 saved responses. Codex verified 180 unique question IDs matching the Qwen pilot and a final-answer marker in each Gemini response. Answer scoring is pending. | Pending |
 
 ## End-of-semester summary (fill in before the final demo)
 

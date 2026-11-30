@@ -62,6 +62,23 @@ Check `metadata.json` for request failures and `responses.jsonl` for complete
 final answers in the generated `results/runs/` directories. Pair the hosted
 runs with the saved Qwen pilot by question ID.
 
+### Resume a Gemini run after rate limiting
+
+Gemini defaults to 12 requests per minute, with at least five seconds between
+request starts. Use `--requests-per-minute` to match your project's available
+capacity. On HTTP 429 the runner waits and retries the same question twice,
+using the provider's `Retry-After` header when it asks for a longer wait. If
+both retries fail, it saves the progress and stops.
+
+```bash
+python3 run.py --gemini --api-key --resume-from results/runs/PRIOR_GEMINI_RUN
+```
+
+Use the same model, datasets, and inference settings as the previous run.
+The new run includes the saved successes and requests the remaining questions.
+If quota blocks the new run, use its output directory as the next resume source
+after quota is available. The original files stay in their existing directories.
+
 ## Full prepared-data run
 
 Run the dedicated script to preflight both datasets, then send all 180 records
