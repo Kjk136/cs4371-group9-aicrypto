@@ -294,6 +294,18 @@ recorded request failures. Responses and metadata are saved in `results/runs/`.
 These are unscored development responses. Next: implement answer evaluation
 and review dataset labels before reporting accuracy.
 
+## Model comparison CSV (2026-11-29)
+
+Keep `evaluation/export_models_csv.py` and `results/all-models-180.csv` as the
+single CSV export workflow. The script selects full 180-question runs and joins
+answers by question ID into separate model columns. The output contains 180
+unique questions and three models. Three Qwen answers remain blank.
+
+The older exporter, redundant CSVs, and exporter-specific test files are no
+longer present. Prior audit entries retain the historical verification record.
+Original run JSONL and metadata, datasets, and other project tests are preserved.
+See `evaluation/README.md` for usage. Answer scoring remains pending.
+
 ## AI-agent working instructions
 
 Before doing project work, read this handoff and the relevant component README.
