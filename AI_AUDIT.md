@@ -79,10 +79,11 @@ Official roles: Reviewer, Archaeologist, Student Researcher, Reproducibility Che
 | 47 | 11/29/2026 | Quanta Correspondent | Used AI assistance to create a Python script that compares model answers with verified answers and generates summary tables and charts, including dataset and difficulty breakdowns. The first version mistakenly counted `verified_answer` as a model and produced a misleading 100% result; the script was corrected to exclude it. | CW | Yes | Checked the output against the manually cleaned CSV, identified the extra verified-answer row, and confirmed the corrected script’s match counts and charts. | Bibek Paudel |
 | 48 | 11/30/2026 | Archaeologist | Used Codex to implement a saved-results dashboard, clarify setup and reproduction in the README, and add explanatory code comments, including a second pass over the project logic. | OK | Yes | Automated checks: all 61 tests passed, including dashboard filters, saved summary counts, and unscored Qwen answers; regenerated comparison and dataset reproducibility checks passed. The second pass added documentation only. | Jeheon Kim |
 | 49 | 11/29/2026 |  | Updated the README setup and functionality instructions and rechecked the SPoC → AICrypto → CREBench citation chain. | OK | Partially | Codex checked the NeurIPS record and SPoC §6, AICrypto v1 §3.3 and references, and CREBench v1 §§3.3 and 4.1 and references. These checks confirm both links. The earlier Cybench overclaim is already documented in entry 13. | Pending |
+| 50 | 11/30/2026 | Reproducibility Checker | Used AI as a learning aid to understand the project and evaluation process. AI also helped write and modify a Python script to evaluate model responses across 180 questions, compare responses with reference answers, and calculate answer match rates to compare model performance. |  | Not recorded | AI use reported by Sishir; verification details for this contribution have not yet been recorded. | Sishir Chalise |
 
 ## End-of-semester summary (fill in before the final demo)
 
-- Total AI outputs logged: 49
+- Total AI outputs logged: 50
 - Verified correct: 9 entries marked both “OK” and “Yes” immediately
 - Failed verification: 6 entries with a specific error or overclaim
 - Partially verified: 36 entries with partial verification, later reviewed by the team and verified
