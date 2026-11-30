@@ -1,0 +1,4 @@
+model,answer_column,answered,blank,total_questions,matches,match_rate
+gemini/gemini-3.5-flash-lite,gemini/gemini-3.5-flash-lite_answer,180,0,180,172,0.9555555555555556
+ollama/qwen3.5:9b,ollama/qwen3.5:9b_answer,177,3,180,167,0.943502824858757
+openai/gpt-6.1-terra,openai/gpt-6.1-terra_answer,174,6,180,171,0.9827586206896551
