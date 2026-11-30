@@ -221,6 +221,22 @@ model, before any failures or retries.
     records IDs, settings, and response hashes. The main metadata links the
     manifest and retains the original run settings.
 
+## Hosted pilot extension
+
+The root `run.py` provides `--openai` and `--gemini` shortcuts with default
+models and a hidden key prompt via `--api-key`. Both retain provider-default
+thinking and sampling. See [hosted pilot commands](experiment/README.md#hosted-pilot-runs).
+Run a six-question smoke test for each hosted provider, then collect the full
+180 responses per hosted model in separate run directories. Pair with the saved
+Qwen pilot by question ID. The current Qwen response and repair artifacts were
+left intact.
+
+All 18 runner tests passed, including mocked Gemini HTTP, hosted CLI, and
+Ollama CLI compatibility checks. The dedicated Qwen script is unchanged and
+its 180-question preflight passed.
+The prepared datasets also passed their reproducibility check. Live hosted
+requests still require credentials and have not been verified.
+
 ## Role 3: evaluator handoff
 
 The evaluator should consume the runner's raw JSONL and join each record to

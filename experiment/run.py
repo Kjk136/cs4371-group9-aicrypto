@@ -1,9 +1,10 @@
-"""Run question records through Ollama or the OpenAI Responses API."""
+"""Run question records through Ollama, OpenAI, or Gemini."""
 
 from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
+from getpass import GetPassWarning, getpass
 import hashlib
 import json
 import os
@@ -11,8 +12,10 @@ from pathlib import Path
 import sys
 from typing import Any, Callable
 from urllib.error import HTTPError, URLError
+from urllib.parse import quote
 from urllib.request import Request, urlopen
 import uuid
+import warnings
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,7 +35,13 @@ DEFAULT_PROMPT_TEMPLATE = (
     "Solve the problem. Show your reasoning briefly and put the final answer "
     "on a line beginning with `Final answer:`.\n\n{question}"
 )
-RUNNER_VERSION = "0.2.0"
+HOSTED_MODELS = {
+    "openai": "gpt-6.1-terra",
+    "gemini": "gemini-3.5-flash-lite",
+}
+RUNNER_VERSION = "0.4.0"
+# Hosted CLI additions do not change Ollama's execution or output contract.
+OLLAMA_RUNNER_VERSION = "0.2.0"
 
 
 def _utc_now() -> str:
@@ -219,6 +228,73 @@ class OpenAIProvider:
         raise RuntimeError("OpenAI API response contained no output text")
 
 
+class GeminiProvider:
+    """Text generation through the Gemini Developer API."""
+
+    provider_name = "gemini"
+
+    def __init__(
+        self,
+        model: str,
+        api_key: str | None = None,
+        api_key_env: str = "GEMINI_API_KEY",
+        timeout: float = 120,
+        opener=urlopen,
+    ):
+        self.model = model.strip().removeprefix("models/")
+        if not self.model:
+            raise ValueError("Gemini model name cannot be empty")
+        self.model_identifier = f"gemini/{self.model}"
+        self.api_key = api_key or os.environ.get(api_key_env)
+        if not self.api_key:
+            raise ValueError(f"Set the {api_key_env} environment variable to use the Gemini API")
+        self.timeout = timeout
+        self._opener = opener
+
+    def generate(self, prompt: str, settings: dict[str, Any]) -> str:
+        config = {}
+        if "max_output_tokens" in settings:
+            config["maxOutputTokens"] = settings["max_output_tokens"]
+        if "temperature" in settings:
+            config["temperature"] = settings["temperature"]
+        body = {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": config}
+        url = (
+            "https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{quote(self.model, safe='')}:generateContent"
+        )
+        request = Request(
+            url,
+            data=json.dumps(body).encode("utf-8"),
+            headers={"x-goog-api-key": self.api_key, "Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with self._opener(request, timeout=self.timeout) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+        except HTTPError as exc:
+            raise RuntimeError(f"Gemini API returned HTTP {exc.code}") from exc
+        except (URLError, TimeoutError) as exc:
+            raise RuntimeError("Could not reach the Gemini API") from exc
+        except json.JSONDecodeError as exc:
+            raise RuntimeError("Gemini API returned invalid JSON") from exc
+
+        candidates = payload.get("candidates") if isinstance(payload, dict) else None
+        if not isinstance(candidates, list) or not candidates or not isinstance(candidates[0], dict):
+            raise RuntimeError("Gemini API response contained no candidate")
+        candidate = candidates[0]
+        content = candidate.get("content") or {}
+        parts = content.get("parts") if isinstance(content, dict) else None
+        chunks = [
+            part["text"] for part in (parts if isinstance(parts, list) else [])
+            if isinstance(part, dict) and not part.get("thought") and isinstance(part.get("text"), str)
+        ]
+        answer = "".join(chunks)
+        if not answer.strip():
+            finish_reason = candidate.get("finishReason") or "unknown"
+            raise RuntimeError(f"Gemini API response contained no answer text (finish reason: {finish_reason})")
+        return answer
+
+
 def run_experiment(
     *,
     input_paths: list[str | Path],
@@ -312,9 +388,10 @@ def run_experiment(
                         record["execution_status"],
                     )
 
+    provider_name = getattr(provider, "provider_name", "unknown")
     metadata = {
         "run_id": run_id,
-        "provider": getattr(provider, "provider_name", "unknown"),
+        "provider": provider_name,
         "model_identifier": provider.model_identifier,
         "input_files": input_provenance,
         "question_ids": [record["question_id"] for record in selected],
@@ -324,7 +401,7 @@ def run_experiment(
         "started_at": started_at,
         "finished_at": _utc_now(),
         "retry_policy": retry_policy,
-        "runner_version": RUNNER_VERSION,
+        "runner_version": OLLAMA_RUNNER_VERSION if provider_name == "ollama" else RUNNER_VERSION,
         "attempted_trials": attempted,
         "failure_count": len(failures),
         "failures": failures,
@@ -336,10 +413,23 @@ def run_experiment(
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run prepared questions through an LLM provider.")
     parser.add_argument("--input", action="append", dest="input_paths", help="Input JSONL; repeat for multiple datasets.")
-    parser.add_argument("--provider", choices=("ollama", "openai"), default="ollama")
-    parser.add_argument("--model", required=True, help="Exact provider model name/tag")
+    provider_group = parser.add_mutually_exclusive_group()
+    provider_group.add_argument("--provider", choices=("ollama", "openai", "gemini"), default="ollama")
+    for provider_name, model_id in HOSTED_MODELS.items():
+        provider_group.add_argument(
+            f"--{provider_name}", dest="hosted_shortcut", action="store_const", const=provider_name,
+            help=f"Use {model_id} by default",
+        )
+    parser.add_argument("--model", help="Exact model ID; overrides the shortcut's default")
     parser.add_argument("--ollama-url", default="http://localhost:11434")
-    parser.add_argument("--api-key-env", default="OPENAI_API_KEY", help="Environment variable holding the OpenAI API key")
+    parser.add_argument(
+        "--api-key", "--api", nargs="?", const="", metavar="KEY",
+        help="Hosted API key. Omit the value to enter it at a hidden prompt.",
+    )
+    parser.add_argument(
+        "--api-key-env",
+        help="Override the hosted provider's key variable (OPENAI_API_KEY or GEMINI_API_KEY)",
+    )
     parser.add_argument("--openai-base-url", default="https://api.openai.com/v1")
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--question-id", action="append", dest="question_ids", help="Limit to an ID; repeat this option.")
@@ -353,10 +443,22 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--think", action=argparse.BooleanOptionalAction, default=None,
         help="Enable/disable Ollama model thinking when supported (e.g. Qwen)",
     )
-    parser.add_argument("--max-output-tokens", type=int, default=512)
+    parser.add_argument("--max-output-tokens", type=int, help="Output limit (4096 for hosted shortcuts, otherwise 512)")
     parser.add_argument("--output-dir", default=None, help="Defaults to results/runs/<run-id>/")
     parser.add_argument("--timeout", type=float, default=600)
     args = parser.parse_args(argv)
+    if args.hosted_shortcut:
+        args.provider = args.hosted_shortcut
+        if args.model is None:
+            args.model = HOSTED_MODELS[args.provider]
+    if args.model is None:
+        parser.error("--model is required unless you use --openai or --gemini")
+    if args.api_key is not None and args.provider == "ollama":
+        parser.error("--api-key is only for OpenAI and Gemini")
+    if args.max_output_tokens is None:
+        args.max_output_tokens = 4096 if args.hosted_shortcut else 512
+    if args.api_key_env is None:
+        args.api_key_env = "GEMINI_API_KEY" if args.provider == "gemini" else "OPENAI_API_KEY"
     if args.question_ids and args.smoke_test:
         parser.error("Use --smoke-test or --question-id, not both")
     return args
@@ -369,14 +471,26 @@ def main(argv: list[str] | None = None) -> int:
     input_paths = args.input_paths or [str(path) for path in DEFAULT_INPUT_PATHS]
     question_ids = list(SMOKE_TEST_QUESTION_IDS) if args.smoke_test else args.question_ids
     try:
+        api_key = args.api_key
+        if api_key == "":
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", GetPassWarning)
+                api_key = getpass(f"Enter {args.api_key_env}: ").strip()
+            if not api_key:
+                raise ValueError("API key cannot be empty")
         if args.provider == "ollama":
             provider = OllamaProvider(args.model, base_url=args.ollama_url, timeout=args.timeout)
-        else:
+        elif args.provider == "openai":
             provider = OpenAIProvider(
                 args.model,
+                api_key=api_key,
                 api_key_env=args.api_key_env,
                 base_url=args.openai_base_url,
                 timeout=args.timeout,
+            )
+        else:
+            provider = GeminiProvider(
+                args.model, api_key=api_key, api_key_env=args.api_key_env, timeout=args.timeout,
             )
         settings = {"max_output_tokens": args.max_output_tokens}
         if args.temperature is not None:
@@ -396,6 +510,9 @@ def main(argv: list[str] | None = None) -> int:
             trials_per_question=args.trials,
             settings=settings,
         )
+    except (EOFError, GetPassWarning):
+        print(f"Runner failed: Use a terminal or set {args.api_key_env}", file=sys.stderr)
+        return 2
     except (ValueError, FileExistsError, OSError, RuntimeError) as exc:
         print(f"Runner failed: {exc}", file=sys.stderr)
         return 2

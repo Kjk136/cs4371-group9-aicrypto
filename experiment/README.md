@@ -1,18 +1,19 @@
 # LLM integration and experiment execution
 
-`run.py` implements the Role 2 runner with local Ollama and OpenAI Responses API
-backends. Both providers use the same question selection, prompt, raw-response
-schema, and run-metadata handling.
+`run.py` implements the Role 2 runner for Ollama, the OpenAI Responses API,
+and the Gemini Developer API. All three use the same question selection,
+prompt, raw-response schema, and run-metadata handling.
 
 ## Requirements
 
 - Python 3.13 or later.
 - For Ollama: Ollama installed and running locally, with the selected model
   already downloaded. The team's currently selected model is `qwen3.5:9b`.
-- For OpenAI: an API key with API billing/credits configured, supplied through
-  the `OPENAI_API_KEY` environment variable. ChatGPT Plus does not include API
-  usage. API calls may incur charges.
-- No additional Python package is required; both backends use Python's standard
+- For OpenAI: an API key with API billing or credits configured. ChatGPT Plus
+  does not include API usage. API calls may incur charges.
+- For Gemini: a Gemini Developer API key and sufficient quota for the chosen
+  model.
+- No additional Python package is required. The backends use Python's standard
   library for HTTP requests.
 
 ## Six-question smoke test
@@ -31,33 +32,35 @@ each run because existing output is never overwritten.
 The prepared questions remain marked `pending_human_review`. This smoke test is
 for software and pipeline checking only; its responses are not research findings.
 
-## OpenAI API provider
+## Hosted pilot runs
 
-The key must be set in the environment; never put it in source code, a command
-argument, run metadata, or Git. In zsh, enter it without echoing it into the
-terminal:
-
-```zsh
-read -s "OPENAI_API_KEY?Enter OpenAI API key: "
-export OPENAI_API_KEY
-echo
-```
-
-The OpenAI provider remains in the runner, but current project runs use local
-Ollama `qwen3.5:9b` only. Do not use another model/provider for project runs
-unless the team changes this decision. If the team later authorizes an API
-provider, use the following command with a team-approved model ID:
+From the repository root, choose the provider and enter its API key at the
+hidden prompt. These commands each run all 180 prepared pilot questions.
 
 ```bash
-python -m experiment.run --provider openai --model MODEL_ID --smoke-test --run-id openai-smoke-001
+python3 run.py --openai --api-key
+python3 run.py --gemini --api-key
 ```
 
-Replace `MODEL_ID` with the exact model ID selected for the study. The runner
-uses the OpenAI Responses API. It omits temperature unless `--temperature` is
-provided, since supported sampling settings vary by model. The chosen model must
-support the requested output-token setting. Verify current model access and API
-costs in the OpenAI API Platform before running; API billing is separate from
-ChatGPT subscriptions.
+The shortcuts select `gpt-6.1-terra` or `gemini-3.5-flash-lite` and set a
+4,096-token output limit. Both retain provider-default thinking and sampling.
+Use `--model MODEL_ID` to choose a different model. Add `--smoke-test` for the
+six-question check:
+
+```bash
+python3 run.py --openai --api-key --smoke-test
+python3 run.py --gemini --api-key --smoke-test
+```
+
+The CLI also accepts `--api-key KEY` (or `--api KEY`). Use the prompt to keep
+the key out of shell history and process arguments. If you omit `--api-key`,
+the runner reads `OPENAI_API_KEY` or `GEMINI_API_KEY` from the environment.
+Existing `python -m experiment.run --provider ... --model ...` commands also
+work.
+
+Check `metadata.json` for request failures and `responses.jsonl` for complete
+final answers in the generated `results/runs/` directories. Pair the hosted
+runs with the saved Qwen pilot by question ID.
 
 ## Full prepared-data run
 

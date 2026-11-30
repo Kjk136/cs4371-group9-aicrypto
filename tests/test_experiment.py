@@ -1,5 +1,6 @@
 """Software-only tests for the Role 2 runner; provider calls are faked."""
 
+from io import BytesIO
 import json
 import tempfile
 import unittest
@@ -7,10 +8,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 from experiment.run import (
+    GeminiProvider,
     OllamaProvider,
     OpenAIProvider,
     SMOKE_TEST_QUESTION_IDS,
     _parse_args,
+    main,
     run_experiment,
 )
 
@@ -216,7 +219,100 @@ class OpenAIProviderTests(unittest.TestCase):
         self.assertEqual(provider.model_identifier, "openai/test-model")
 
 
+class GeminiProviderTests(unittest.TestCase):
+    def test_cli_writes_shared_response_format_using_gemini_key(self):
+        provider = GeminiProvider("test-model", api_key="test-secret")
+        with tempfile.TemporaryDirectory() as directory:
+            with (
+                patch("experiment.run.GeminiProvider", return_value=provider) as factory,
+                patch.object(provider, "generate", return_value="Final answer: 4"),
+            ):
+                result = main([
+                    "--provider", "gemini", "--model", "test-model", "--smoke-test",
+                    "--run-id", "gemini-test", "--output-dir", directory,
+                ])
+            records = [
+                json.loads(line)
+                for line in (Path(directory) / "responses.jsonl").read_text().splitlines()
+            ]
+        self.assertEqual(result, 0)
+        factory.assert_called_once_with("test-model", api_key=None, api_key_env="GEMINI_API_KEY", timeout=600)
+        self.assertEqual([row["question_id"] for row in records], list(SMOKE_TEST_QUESTION_IDS))
+        self.assertEqual({row["model_identifier"] for row in records}, {"gemini/test-model"})
+
+    def test_sends_only_prompt_and_generation_config_and_reads_visible_text(self):
+        def fake_opener(request, timeout):
+            self.assertEqual(
+                request.full_url,
+                "https://generativelanguage.googleapis.com/v1beta/models/test-model:generateContent",
+            )
+            self.assertEqual(request.get_header("X-goog-api-key"), "test-secret")
+            self.assertEqual(json.loads(request.data), {
+                "contents": [{"parts": [{"text": "Question prompt"}]}],
+                "generationConfig": {"maxOutputTokens": 128, "temperature": 0},
+            })
+            return BytesIO(json.dumps({"candidates": [{"content": {"parts": [
+                {"text": "hidden", "thought": True},
+                {"text": "Final answer: "},
+                {"text": "42"},
+            ]}}]}).encode("utf-8"))
+
+        with patch.dict("os.environ", {"GEMINI_API_KEY": "test-secret"}):
+            provider = GeminiProvider("models/test-model", opener=fake_opener)
+        answer = provider.generate("Question prompt", {"max_output_tokens": 128, "temperature": 0})
+        self.assertEqual(answer, "Final answer: 42")
+
+
+class HostedShortcutTests(unittest.TestCase):
+    def test_openai_prompts_for_key_and_uses_suggested_defaults(self):
+        provider = OpenAIProvider("gpt-6.1-terra", api_key="test-secret")
+        with tempfile.TemporaryDirectory() as directory:
+            with (
+                patch("experiment.run.getpass", return_value="test-secret") as prompt,
+                patch("experiment.run.OpenAIProvider", return_value=provider) as factory,
+                patch.object(provider, "generate", return_value="Final answer: 4"),
+            ):
+                result = main(["--openai", "--api-key", "--smoke-test", "--output-dir", directory])
+            metadata_text = (Path(directory) / "metadata.json").read_text()
+            responses_text = (Path(directory) / "responses.jsonl").read_text()
+        self.assertEqual(result, 0)
+        prompt.assert_called_once_with("Enter OPENAI_API_KEY: ")
+        self.assertEqual(factory.call_args.args, ("gpt-6.1-terra",))
+        self.assertEqual(factory.call_args.kwargs["api_key"], "test-secret")
+        self.assertEqual(json.loads(metadata_text)["settings"], {"max_output_tokens": 4096})
+        self.assertNotIn("test-secret", metadata_text + responses_text)
+
+    def test_gemini_accepts_inline_key_and_optional_model_override(self):
+        args = _parse_args(["--gemini", "--api", "test-secret"])
+        self.assertEqual(args.provider, "gemini")
+        self.assertEqual(args.model, "gemini-3.5-flash-lite")
+        self.assertEqual(args.api_key, "test-secret")
+        self.assertEqual(args.api_key_env, "GEMINI_API_KEY")
+        override = _parse_args(["--gemini", "--model", "another-model", "--max-output-tokens", "2048"])
+        self.assertEqual(override.model, "another-model")
+        self.assertEqual(override.max_output_tokens, 2048)
+
+
 class OllamaProviderTests(unittest.TestCase):
+    def test_existing_ollama_cli_preserves_settings_without_key_prompt(self):
+        provider = OllamaProvider("qwen3.5:9b")
+        with tempfile.TemporaryDirectory() as directory:
+            with (
+                patch("experiment.run.OllamaProvider", return_value=provider),
+                patch("experiment.run.getpass") as prompt,
+                patch.object(provider, "generate", return_value="Final answer: 4") as generate,
+            ):
+                result = main([
+                    "--provider", "ollama", "--model", "qwen3.5:9b", "--no-think",
+                    "--smoke-test", "--output-dir", directory,
+                ])
+            metadata = json.loads((Path(directory) / "metadata.json").read_text())
+        self.assertEqual(result, 0)
+        prompt.assert_not_called()
+        self.assertEqual(generate.call_count, 6)
+        self.assertEqual(metadata["settings"], {"temperature": 0, "max_output_tokens": 512, "think": False})
+        self.assertEqual(metadata["runner_version"], "0.2.0")
+
     def test_can_disable_thinking_for_supported_models(self):
         captured = {}
 
