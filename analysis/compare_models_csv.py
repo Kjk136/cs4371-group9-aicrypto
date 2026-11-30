@@ -26,6 +26,7 @@ DATASETS = ("Cryptography", "GSM8K")
 
 
 def dataset_for(question_id):
+    """Identify the dataset from the question ID used in the pilot."""
     if question_id.startswith("crypto-"):
         return "Cryptography"
     if question_id.startswith("gsm8k-"):
@@ -34,6 +35,7 @@ def dataset_for(question_id):
 
 
 def read_data(path):
+    """Read and validate the comparison CSV and discover model columns."""
     with Path(path).open(encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source)
         if not reader.fieldnames:
@@ -63,9 +65,11 @@ def read_data(path):
 
 
 def summarize(rows, models):
+    """Count exact matches and answer coverage overall and by dataset/level."""
     overall, breakdown = [], []
     counts = {}
     for model in models:
+        # A blank is unscored, so it is not part of the exact-match denominator.
         answered = sum(bool((row.get(model) or "").strip()) for row in rows)
         matched = sum(
             bool((row.get(model) or "").strip())
@@ -84,6 +88,7 @@ def summarize(rows, models):
 
         for dataset in DATASETS:
             for difficulty in DIFFICULTIES:
+                # Keep group denominators separate: models can have different blanks.
                 group = [
                     row for row in rows
                     if dataset_for(row["question_id"]) == dataset
@@ -110,6 +115,7 @@ def summarize(rows, models):
 
 
 def write_csv(path, rows):
+    """Write summary records using their keys as CSV column names."""
     if not rows:
         return
     with path.open("w", encoding="utf-8", newline="") as sink:
@@ -119,6 +125,7 @@ def write_csv(path, rows):
 
 
 def save_charts(output, overall, breakdown, models, counts):
+    """Save coverage, grouped match rates, and a match-rate heatmap."""
     labels = [r["model"].replace("/", "\n") for r in overall]
 
     fig, ax = plt.subplots(figsize=(9, 5), layout="constrained")
@@ -184,6 +191,7 @@ def save_charts(output, overall, breakdown, models, counts):
     plt.close(fig)
 
 def main(argv=None):
+    """Read the saved results and write comparison tables and charts."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=DEFAULT_INPUT)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)

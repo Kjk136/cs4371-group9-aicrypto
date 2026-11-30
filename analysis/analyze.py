@@ -169,6 +169,7 @@ def summarize(records):
 
 
 def grouped_summary(records, fields):
+    """Summarize evaluated records for each combination of grouping fields."""
     groups = defaultdict(list)
     for row in records:
         key = tuple(row[field] for field in fields)
@@ -184,6 +185,7 @@ def grouped_summary(records, fields):
 
 
 def comparison(records, field, before, after, **context):
+    """Compare two groups in percentage points when both have scored items."""
     left = summarize([r for r in records if r[field] == before])
     right = summarize([r for r in records if r[field] == after])
     difference = None
@@ -258,6 +260,7 @@ def analyze_records(records, run_id=None):
 
 
 def write_csv(path, rows, fields):
+    """Export a fixed set of report fields as a UTF-8 CSV."""
     with path.open("w", encoding="utf-8", newline="") as target:
         writer = csv.DictWriter(target, fieldnames=fields)
         writer.writeheader()
@@ -288,6 +291,7 @@ def export_report(report, output_dir):
 
 
 def main(argv=None):
+    """Validate evaluated JSONL and export a descriptive analysis report."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="Evaluated UTF-8 JSONL file")
     parser.add_argument("--output-dir", required=True, type=Path,

@@ -334,6 +334,27 @@ queue construction, the three response dispositions, and overwrite protection.
 On Windows with Python 3.13.7, all 59 tests passed and the original pilot
 reproduced via `python -m data.prepare --check`.
 
+## Dashboard and documentation update (November 30)
+
+`app.py` now displays the saved, manually cleaned comparison with dataset, model,
+and difficulty filters, exact-match rates, coverage, and answer details. It uses
+`analysis.compare_models_csv` and does not run models or require API keys. The
+README explains installation, the dashboard, and how to reproduce the comparison
+in `.local-analysis/`; the original raw export and the manually curated final CSV
+are distinct. The cleaning script overwrites its destination by default and does
+not reproduce all manual cleanup, so the demo should use the included final CSV.
+Added explanatory docstrings and comments across the data, runner, evaluation,
+and analysis components without changing their calculations. `tests/test_dashboard.py`
+checks the saved summary, filtering, and Qwen unscored responses. AI use is logged
+in entry 48. A second pass added comments explaining exact arithmetic, CBC,
+selection, exporter coverage, Gemini retries, and the dashboard's shared calculation.
+On Windows with Python 3.13, 61 tests passed, the dataset check
+passed, and the comparison command reproduced the saved overall figures. A fresh
+environment installed from `requirements.txt`, the two dashboard tests passed in
+it, and the Streamlit server returned HTTP 200. The CSV
+references and step labels are still preliminary. Jeheon should review the changes
+and rehearse the dashboard; new model runs remain available only through the CLI.
+
 ## AI-agent working instructions
 
 Before doing project work, read this handoff and the relevant component README.

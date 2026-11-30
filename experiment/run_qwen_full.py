@@ -55,6 +55,7 @@ def validate_prepared_inputs() -> list[dict[str, object]]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Validate the pilot and optionally run all questions with local Qwen."""
     parser = argparse.ArgumentParser(
         description="Run all 180 prepared questions once with Ollama qwen3.5:9b."
     )
@@ -91,6 +92,7 @@ def main(argv: list[str] | None = None) -> int:
     provider = OllamaProvider(MODEL)
 
     def report_progress(completed: int, total: int, question_id: str, status: str) -> None:
+        """Print each completed trial so a long local run can be monitored."""
         print(f"[{completed}/{total}] {question_id}: {status}", flush=True)
 
     try:

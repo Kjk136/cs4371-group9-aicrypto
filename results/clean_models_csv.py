@@ -21,6 +21,7 @@ NUMBER = re.compile(r"(?<![\w.])[-+]?\d[\d,]*(?:\.\d+)?")
 
 
 def clean_answer(answer):
+    """Extract a compact OpenAI answer or leave an undetermined answer blank."""
     answer = (answer or "").strip()
     if not answer or re.match(
         r"^(?:undetermined|cannot be determined)\b", answer, re.IGNORECASE
@@ -41,6 +42,7 @@ def clean_answer(answer):
 
 
 def clean_csv(input_path=DEFAULT_INPUT, output_path=DEFAULT_OUTPUT):
+    """Clean only the OpenAI column; the destination is overwritten if present."""
     input_path, output_path = Path(input_path), Path(output_path)
     if input_path.resolve() == output_path.resolve():
         raise ValueError("Input and output must be different files")
@@ -63,6 +65,7 @@ def clean_csv(input_path=DEFAULT_INPUT, output_path=DEFAULT_OUTPUT):
 
 
 def main():
+    """Clean the specified CSV, using the default paths when omitted."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", nargs="?", type=Path, default=DEFAULT_INPUT)
     parser.add_argument("output", nargs="?", type=Path, default=DEFAULT_OUTPUT)
