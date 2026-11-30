@@ -5,10 +5,12 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from functools import partial
 from getpass import GetPassWarning, getpass
 import hashlib
 import json
 import os
+import ssl
 from pathlib import Path
 import sys
 from time import monotonic, sleep
@@ -156,7 +158,7 @@ class OllamaProvider:
 
 
 class OpenAIProvider:
-    """Minimal OpenAI Responses API client using the standard library."""
+    """OpenAI Responses API client with a provider-local trusted CA bundle."""
 
     provider_name = "openai"
 
@@ -167,7 +169,7 @@ class OpenAIProvider:
         api_key_env: str = "OPENAI_API_KEY",
         base_url: str = "https://api.openai.com/v1",
         timeout: float = 120,
-        opener=urlopen,
+        opener=None,
     ):
         if not model.strip():
             raise ValueError("OpenAI model name cannot be empty")
@@ -178,6 +180,14 @@ class OpenAIProvider:
             raise ValueError(f"Set the {api_key_env} environment variable to use the OpenAI API")
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
+        if opener is None:
+            import certifi
+
+            # Keep system/custom trust roots and supplement missing Python CAs.
+            # This context applies only to OpenAI, never to other providers.
+            context = ssl.create_default_context()
+            context.load_verify_locations(cafile=certifi.where())
+            opener = partial(urlopen, context=context)
         self._opener = opener
 
     def generate(self, prompt: str, settings: dict[str, Any]) -> str:

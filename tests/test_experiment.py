@@ -2,6 +2,8 @@
 
 from io import BytesIO
 import json
+import os
+import ssl
 import tempfile
 import unittest
 from pathlib import Path
@@ -172,6 +174,21 @@ class ExperimentRunnerTests(unittest.TestCase):
 
 
 class OpenAIProviderTests(unittest.TestCase):
+    def test_default_opener_uses_verified_ca_context_without_global_changes(self):
+        environment = dict(os.environ)
+        default_https_context = ssl._create_default_https_context
+        with patch("experiment.run.urlopen", return_value=BytesIO(
+            b'{"output_text":"Final answer: 42"}'
+        )) as opener:
+            provider = OpenAIProvider("test-model", api_key="test-secret")
+            self.assertEqual(provider.generate("Question", {}), "Final answer: 42")
+        context = opener.call_args.kwargs["context"]
+        self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
+        self.assertTrue(context.check_hostname)
+        self.assertGreater(context.cert_store_stats()["x509_ca"], 0)
+        self.assertEqual(dict(os.environ), environment)
+        self.assertIs(ssl._create_default_https_context, default_https_context)
+
     def test_cli_accepts_openai_provider_configuration(self):
         args = _parse_args([
             "--provider", "openai", "--model", "test-model",

@@ -280,6 +280,20 @@ run.
 
 Coordinate schema changes with Roles 2 and 4 before implementing them.
 
+## OpenAI certificate fix and completed pilot (2026-11-29)
+
+`experiment/run.py` now supplements the OpenAI-only SSL context with certifi's
+CA bundle; certificate and hostname verification remain enabled. Gemini and
+Ollama behavior is unchanged. `requirements.txt` pins certifi, and
+`tests/test_experiment.py` checks trust roots and unchanged global settings.
+All 21 runner tests passed; `git diff --check` passed.
+
+The user completed `openai-20261130T030741Z-eb026d` (six-question smoke test)
+and `openai-20261130T030900Z-829264` (180 unique questions), both with zero
+recorded request failures. Responses and metadata are saved in `results/runs/`.
+These are unscored development responses. Next: implement answer evaluation
+and review dataset labels before reporting accuracy.
+
 ## AI-agent working instructions
 
 Before doing project work, read this handoff and the relevant component README.
